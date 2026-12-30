@@ -134,6 +134,7 @@ header h1{font-size:clamp(24px,4vw,34px)}
 .two ul{padding-left:20px;margin:8px 0}
 .two li{margin-bottom:6px}
 .danger{background:var(--badbg);border-color:transparent}
+.dangerbtn{background:var(--bad);color:#fff;border-color:var(--bad);font-weight:600}
 .danger h2{color:var(--bad)}
 </style>
 <section class="wrap">
@@ -165,6 +166,12 @@ header h1{font-size:clamp(24px,4vw,34px)}
     <h2>Back up or move your log</h2>
     <p style="margin:0 0 10px;font-size:15px">Download a backup file, or restore one on another device or browser. Restoring replaces the log here.</p>
     <div class="row" style="margin-top:0"><button type="button" id="expBtn">Download backup</button><label for="impFile" style="margin:0"><span class="sr">Restore backup</span></label><input id="impFile" type="file" accept="application/json,.json" style="max-width:280px"><span id="bkMsg" style="font-size:14px;color:var(--mute)"></span></div>
+    <div class="row" style="border-top:1px solid var(--line);padding-top:14px">
+      <button type="button" id="resetBtn">Reset log</button>
+      <span id="resetAsk" style="display:none;font-size:15px">Erase all logged doses? Your limits stay. This can't be undone unless you have a backup.
+        <span class="row" style="margin-top:8px"><button type="button" id="resetYes" class="dangerbtn">Yes, erase all doses</button><button type="button" id="resetNo">Cancel</button></span></span>
+      <span id="resetMsg" style="font-size:14px;color:var(--mute)"></span>
+    </div>
   </div>
   <div class="panel danger">
     <h2>If you've taken too much</h2>
@@ -316,6 +323,9 @@ $("hist").addEventListener("click",e=>{
     $("ec").onclick=renderHist;$("es").onclick=()=>{const t=new Date($("et").value).getTime();if(!isFinite(t))return;const nd={...d,t};const res=problems(nd,d.id);if(res.out.length)ask(nd,res,d.id);else saveDose(nd)}}
 });
 
+$("resetBtn").addEventListener("click",()=>{$("resetBtn").style.display="none";$("resetAsk").style.display="block";$("resetMsg").textContent="";$("resetNo").focus()});
+$("resetNo").addEventListener("click",()=>{$("resetAsk").style.display="none";$("resetBtn").style.display=""});
+$("resetYes").addEventListener("click",()=>{const n=doses.length;doses=[];lsSave();paint();$("resetAsk").style.display="none";$("resetBtn").style.display="";$("resetMsg").textContent="Erased "+n+" dose"+(n===1?"":"s")+"."});
 $("saveSet").addEventListener("click",()=>{settings={limit:+$("limit").value,gap:+$("gap").value,single:+$("single").value};saveSettings();paint()});
 
 paint();setInterval(render,1000);setInterval(renderHist,60000);
