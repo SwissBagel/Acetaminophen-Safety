@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acetaminophen dose timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1d22);--ink:light-dark(#0f2a30,#e6f3f2);--mute:light-dark(#4d6a70,#9db9bc);--teal:light-dark(#0e5e6f,#3fb7c7);--mint:light-dark(#dcf2ee,#123239);--line:light-dark(#cfe3e1,#24444b);--warn:light-dark(#b35c00,#ffb347);--warnbg:light-dark(#fff1de,#3a2a12);--bad:light-dark(#c8102e,#ff6b7d);--badbg:light-dark(#ffe3e7,#3d1219);--card:light-dark(#f4faf9,#10272d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;width:100%}
+label .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:18px 0}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(24px,4vw,34px)}
+#sync{font-size:13px;opacity:.9}
+.banner{padding:10px 14px;border-radius:10px;margin-top:14px;font-size:14px;display:none}
+.banner.show{display:block}
+#localWarn{background:var(--warnbg);color:var(--warn)}
+</style>
+<header><div class="wrap"><h1>Acetaminophen dose timer</h1><span id="sync">Saved in this browser</span></div></header>
+<div class="wrap"><div id="localWarn" class="banner">Your log is saved only in this browser on this device. Clearing browser data or using private browsing will erase it, so use Back up now and then.</div></div>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;padding:26px 0}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.gauge{position:relative;max-width:340px;width:100%;margin:0 auto}
+.gauge svg{width:100%;display:block}
+.gauge .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.big{font-family:Outfit,sans-serif;font-size:clamp(40px,8vw,56px);font-weight:700;line-height:1}
+.mid small{color:var(--mute);font-size:14px}
+.status{border-radius:16px;padding:20px;background:var(--mint)}
+.status.wait{background:var(--warnbg)}
+.status.bad{background:var(--badbg)}
+.status h2{font-size:clamp(26px,4vw,38px);margin-bottom:6px}
+.status.wait h2{color:var(--warn)}.status.bad h2{color:var(--bad)}
+#count{font-family:Outfit,sans-serif;font-size:clamp(32px,6vw,46px);font-weight:600;margin:4px 0}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.figs div{background:var(--bg);border-radius:10px;padding:10px}
+.figs b{display:block;font-family:Outfit,sans-serif;font-size:22px}
+.figs span{font-size:13px;color:var(--mute)}
+.plan{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.plan select{width:auto}
+</style>
+<section class="wrap hero" aria-live="polite">
+  <div class="gauge">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="84" fill="none" stroke="var(--line)" stroke-width="18"/>
+      <circle id="arc" cx="100" cy="100" r="84" fill="none" stroke="var(--teal)" stroke-width="18" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="0 528"/>
+    </svg>
+    <div class="mid"><div class="big" id="total">0</div><small>mg in the last 24 hours</small><small id="ofLimit">of 3,000 mg limit</small></div>
+  </div>
+  <div class="status" id="status">
+    <h2 id="headline">No doses logged</h2>
+    <div id="count"></div>
+    <p id="detail" style="margin:0">Log a dose below and this will tell you when the next one is allowed.</p>
+    <div class="plan"><label for="planMg" style="margin:0">Next dose I plan to take:</label>
+      <select id="planMg"><option value="325">325 mg</option><option value="500">500 mg</option><option value="650">650 mg</option><option value="1000" selected>1,000 mg</option><option value="1300">1,300 mg</option></select></div>
+    <div class="figs">
+      <div><b id="remain">–</b><span>mg left in 24 h</span></div>
+      <div><b id="lastAgo">–</b><span>since last dose</span></div>
+      <div><b id="freeUp">–</b><span>oldest dose drops off</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:22px}
+.panel h2{font-size:24px;margin-bottom:12px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.presets button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.primary{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600;padding:10px 22px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+#preview{font-size:15px;color:var(--mute)}
+</style>
+<section class="wrap">
+  <div class="panel">
+    <h2>Log a dose</h2>
+    <div class="presets" id="presets"></div>
+    <form id="doseForm" class="grid">
+      <div><label for="name">Product</label><input id="name" placeholder="e.g. Extra Strength, NyQuil"></div>
+      <div><label for="per">Acetaminophen per pill or dose (mg)</label><input id="per" type="number" inputmode="numeric" min="1" max="2000" value="500"></div>
+      <div><label for="qty">How many</label><input id="qty" type="number" inputmode="decimal" min="0.5" step="0.5" max="10" value="2"></div>
+      <div><label for="when">Taken at</label><input id="when" type="datetime-local"></div>
+    </form>
+    <div class="row"><button class="primary" id="logBtn" type="button">Log dose</button><button type="button" id="nowBtn">Set time to now</button><span id="preview"></span></div>
+  </div>
+</section>
+
+<style>
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist li.old{opacity:.55}
+.hist .mg{font-family:Outfit,sans-serif;font-weight:600;font-size:18px}
+.hist small{display:block;color:var(--mute);font-size:13px}
+.hist button{min-height:40px;padding:6px 10px;font-size:14px}
+.empty{color:var(--mute)}
+</style>
+<section class="wrap">
+  <div class="panel">
+    <h2>Recent doses</h2>
+    <p class="empty" id="empty">Nothing logged yet.</p>
+    <ul class="hist" id="hist"></ul>
+    <p style="font-size:13px;color:var(--mute);margin:10px 0 0">Faded doses are more than 24 hours old and no longer count. Doses older than 14 days are cleared automatically.</p>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.two ul{padding-left:20px;margin:8px 0}
+.two li{margin-bottom:6px}
+.danger{background:var(--badbg);border-color:transparent}
+.danger h2{color:var(--bad)}
+</style>
+<section class="wrap">
+  <div class="two">
+    <div class="panel">
+      <h2>Your limits</h2>
+      <div class="grid">
+        <div><label for="limit">24-hour maximum (mg)</label>
+          <select id="limit"><option value="2000">2,000 mg (common advice with liver risk)</option><option value="3000" selected>3,000 mg (Extra Strength label)</option><option value="3250">3,250 mg (Regular Strength label)</option><option value="3900">3,900 mg (8 HR label)</option><option value="4000">4,000 mg (absolute adult max)</option></select></div>
+        <div><label for="gap">Minimum hours between doses</label>
+          <select id="gap"><option value="4">4 hours</option><option value="6" selected>6 hours</option><option value="8">8 hours (extended release)</option></select></div>
+        <div><label for="single">Largest single dose (mg)</label>
+          <select id="single"><option value="650">650 mg</option><option value="1000" selected>1,000 mg</option><option value="1300">1,300 mg (8 HR products only)</option></select></div>
+      </div>
+      <div class="row"><button class="primary" type="button" id="saveSet">Save limits</button><span id="setMsg" style="font-size:14px;color:var(--mute)"></span></div>
+      <p style="font-size:14px;color:var(--mute);margin:12px 0 0">Match these to your product's label, or to what your doctor or pharmacist told you. If you take more than one product, use the lowest limit among them.</p>
+    </div>
+    <div class="panel">
+      <h2>Keep in mind</h2>
+      <ul>
+        <li><b>Count every source.</b> Acetaminophen is in many cold &amp; flu medicines (NyQuil, DayQuil, Theraflu), Excedrin, Tylenol PM, and prescription painkillers like Norco, Vicodin and Percocet. Log those too. On labels it may say APAP.</li>
+        <li><b>Ask about a lower limit</b> if you drink 3 or more alcoholic drinks a day, have liver disease, weigh under about 50 kg (110 lb), are eating very little, or take warfarin.</li>
+        <li><b>Don't use it for more than 10 days for pain</b> (3 for fever) without checking with a doctor.</li>
+        <li>This tool is for adults. Children's doses depend on weight; follow the children's product label.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Back up or move your log</h2>
+    <p style="margin:0 0 10px;font-size:15px">Download a backup file, or restore one on another device or browser. Restoring replaces the log here.</p>
+    <div class="row" style="margin-top:0"><button type="button" id="expBtn">Download backup</button><label for="impFile" style="margin:0"><span class="sr">Restore backup</span></label><input id="impFile" type="file" accept="application/json,.json" style="max-width:280px"><span id="bkMsg" style="font-size:14px;color:var(--mute)"></span></div>
+  </div>
+  <div class="panel danger">
+    <h2>If you've taken too much</h2>
+    <p style="margin:0">Call Poison Control right away at <b>1-800-222-1222</b> (US, 24/7, free) or get emergency care, even if you feel fine. Liver damage from an overdose can take a day or more to show symptoms, and treatment works best when started early. Outside the US, call your local emergency number.</p>
+  </div>
+  <p style="font-size:13px;color:var(--mute);margin:0 0 30px">This is a personal record-keeping aid, not medical advice. Always follow your product's label and your doctor's or pharmacist's instructions.</p>
+</section>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal.show{display:flex}
+#modal .box{background:var(--bg);color:var(--ink);border-radius:16px;max-width:480px;width:100%;padding:22px;border-top:6px solid var(--bad)}
+#modal h3{font-size:24px;color:var(--bad);margin-bottom:8px}
+#modal ul{padding-left:20px}
+</style>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box">
+  <h3 id="mTitle">Check before you log this</h3>
+  <ul id="mList"></ul>
+  <p id="mHelp" style="font-size:15px"></p>
+  <div class="row"><button type="button" id="mCancel" class="primary">Cancel, don't log</button><button type="button" id="mOk">I already took it, log it</button></div>
+</div></div>
+
+<script>
+{
+const DAY=864e5,H=36e5,$=i=>document.getElementById(i);
+const PRESETS=[["Regular Strength",325,2],["Extra Strength",500,2],["8 HR / Arthritis",650,2],["Cold & flu liquid (per 30 mL)",650,1],["Rx combo (e.g. Norco)",325,1]];
+let doses=[],settings={limit:3000,gap:6,single:1000},mode="local",pending=null;
+
+const fmtMg=n=>Math.round(n).toLocaleString()+" mg";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const toLocalInput=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const fmtTime=t=>{const d=new Date(t),today=new Date();const tm=d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  if(d.toDateString()===today.toDateString())return tm;const y=new Date(today-DAY);if(d.toDateString()===y.toDateString())return "Yesterday "+tm;
+  const tm2=new Date(+today+DAY);if(d.toDateString()===tm2.toDateString())return "Tomorrow "+tm;return d.toLocaleDateString([], {month:"short",day:"numeric"})+" "+tm};
+const dur=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/6e4),s=Math.floor(ms%6e4/1e3);return h?h+"h "+pad(m)+"m":m+"m "+pad(s)+"s"};
+
+function totalAt(t,list=doses){return list.filter(d=>d.t>t-DAY&&d.t<=t).reduce((a,d)=>a+d.mg,0)}
+function earliest(D){
+  const now=Date.now(),past=doses.filter(d=>d.t<=now);
+  if(D>settings.limit)return null;
+  const last=past.length?Math.max(...past.map(d=>d.t)):0;
+  const t0=Math.max(now,last?last+settings.gap*H:now);
+  const cands=[t0,...doses.map(d=>d.t+DAY).filter(x=>x>t0)].sort((a,b)=>a-b);
+  for(const c of cands)if(totalAt(c)+D<=settings.limit)return c;
+  return null;
+}
+
+function render(){
+  const now=Date.now(),tot=totalAt(now),lim=settings.limit,frac=Math.min(1,tot/lim);
+  const arc=$("arc");arc.setAttribute("stroke-dasharray",(frac*527.8).toFixed(1)+" 528");
+  arc.setAttribute("stroke",tot>lim?"var(--bad)":frac>=.75?"var(--warn)":"var(--teal)");
+  $("total").textContent=Math.round(tot).toLocaleString();$("ofLimit").textContent="of "+fmtMg(lim)+" limit";
+  $("remain").textContent=Math.max(0,Math.round(lim-tot)).toLocaleString();
+  const past=doses.filter(d=>d.t<=now).sort((a,b)=>b.t-a.t),inWin=past.filter(d=>d.t>now-DAY);
+  $("lastAgo").textContent=past.length?dur(now-past[0].t):"–";
+  $("freeUp").textContent=inWin.length?dur(inWin[inWin.length-1].t+DAY-now):"–";
+  const D=Math.min(+$("planMg").value,settings.single),st=$("status");
+  if(+$("planMg").value>settings.single)$("planMg").value=String(settings.single);
+  if(tot>lim){st.className="status bad";$("headline").textContent="Over your 24-hour limit";$("count").textContent="";
+    $("detail").innerHTML="You've logged "+fmtMg(tot)+" in the last 24 hours. Don't take any more. Call Poison Control at <b>1-800-222-1222</b> now, even if you feel fine.";return}
+  if(!past.length){st.className="status";$("headline").textContent=doses.length?"Only future doses logged":"No doses logged";$("count").textContent="";
+    $("detail").textContent="You can take up to "+fmtMg(Math.min(settings.single,lim))+" now. Log each dose below.";return}
+  const e=earliest(D);
+  if(e===null){st.className="status wait";$("headline").textContent="That dose won't fit";$("count").textContent="";$("detail").textContent="A "+fmtMg(D)+" dose is more than your daily limit allows.";return}
+  if(e<=now+500){st.className="status";$("headline").textContent="OK to take "+fmtMg(D);$("count").textContent="";
+    const room=Math.min(settings.single,lim-tot);$("detail").textContent="Up to "+fmtMg(room)+" fits now. Last dose was at "+fmtTime(past[0].t)+".";return}
+  st.className="status wait";$("headline").textContent="Wait before your next dose";$("count").textContent=dur(e-now);
+  const byGap=past[0].t+settings.gap*H;
+  $("detail").textContent="A "+fmtMg(D)+" dose is OK at "+fmtTime(e)+(e>byGap+6e4?" — the timing is set by your 24-hour limit, not just the "+settings.gap+"-hour gap.":".");
+}
+
+function renderHist(){
+  const now=Date.now(),list=[...doses].sort((a,b)=>b.t-a.t).filter(d=>d.t>now-3*DAY);
+  $("empty").style.display=list.length?"none":"block";
+  $("hist").innerHTML=list.map(d=>'<li class="'+(d.t<=now-DAY?"old":"")+'"><div><span class="mg">'+fmtMg(d.mg)+'</span><small>'+esc(d.label||"Acetaminophen")+" · "+esc(d.n)+" × "+esc(d.per)+" mg · "+esc(fmtTime(d.t))+'</small></div><button type="button" data-edit="'+esc(d.id)+'">Edit time</button><button type="button" data-del="'+esc(d.id)+'">Delete</button></li>').join("");
+}
+function paint(){render();renderHist();preview()}
+
+/* storage: this browser only */
+function lsGet(){try{return JSON.parse(localStorage.getItem("apap-log")||"null")}catch(e){return null}}
+function lsSave(){try{localStorage.setItem("apap-log",JSON.stringify({doses,settings}));return true}catch(e){$("sync").textContent="Couldn't save in this browser";return false}}
+function applySettings(){$("limit").value=String(settings.limit);$("gap").value=String(settings.gap);$("single").value=String(settings.single)}
+function prune(){const cut=Date.now()-14*DAY;doses=doses.filter(x=>x.t>=cut)}
+async function saveDose(d){doses=doses.filter(x=>x.id!==d.id).concat(d);lsSave();paint()}
+async function delDose(id){doses=doses.filter(x=>x.id!==id);lsSave();paint()}
+async function saveSettings(){$("setMsg").textContent=lsSave()?"Saved.":"Couldn't save."}
+{const st=lsGet();if(st){doses=(st.doses||[]).map(x=>({...x,t:+x.t,mg:+x.mg}));Object.assign(settings,st.settings||{})}
+ prune();lsSave();applySettings();$("localWarn").classList.add("show")}
+window.addEventListener("storage",e=>{if(e.key==="apap-log"){const st=lsGet();if(st){doses=st.doses||[];Object.assign(settings,st.settings||{});applySettings();paint()}}});
+
+$("expBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({app:"acetaminophen-dose-timer",v:1,saved:Date.now(),doses,settings},null,1)],{type:"application/json"});
+  const d=new Date(),a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="acetaminophen-log-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$("bkMsg").textContent="Backup downloaded.";
+});
+$("impFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.doses))throw 0;
+    doses=j.doses.filter(x=>x&&isFinite(+x.t)&&+x.mg>0).map(x=>({kind:"dose",id:String(x.id||("d"+x.t)),t:+x.t,mg:+x.mg,per:+x.per||+x.mg,n:+x.n||1,label:String(x.label||"").slice(0,60)}));
+    if(j.settings)settings={limit:+j.settings.limit||3000,gap:+j.settings.gap||6,single:+j.settings.single||1000};
+    lsSave();applySettings();paint();$("bkMsg").textContent="Restored "+doses.length+" doses.";
+  }catch(err){$("bkMsg").textContent="That file isn't a valid backup."}
+  e.target.value="";
+});
+
+/* form */
+$("presets").innerHTML=PRESETS.map((p,i)=>'<button type="button" data-p="'+i+'">'+esc(p[0])+" · "+p[1]+" mg</button>").join("");
+function preview(){const mg=(+$("per").value||0)*(+$("qty").value||0);$("preview").textContent=mg?"This dose: "+fmtMg(mg):""}
+$("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];
+  $("name").value=p[0];$("per").value=p[1];$("qty").value=p[2];document.querySelectorAll("#presets button").forEach(x=>x.classList.toggle("on",x===b));preview()});
+["per","qty"].forEach(i=>$(i).addEventListener("input",preview));
+$("when").value=toLocalInput(Date.now());
+$("nowBtn").addEventListener("click",()=>{$("when").value=toLocalInput(Date.now())});
+$("planMg").addEventListener("change",render);
+
+function problems(d,ignoreId){
+  const others=doses.filter(x=>x.id!==ignoreId),list=others.concat(d),out=[];
+  const maxWin=Math.max(...list.filter(x=>x.t>=d.t-DAY&&x.t<=d.t+DAY).map(x=>totalAt(x.t,list)));
+  if(maxWin>settings.limit)out.push("This brings your 24-hour total to "+fmtMg(maxWin)+", over your "+fmtMg(settings.limit)+" limit.");
+  if(d.mg>settings.single)out.push(fmtMg(d.mg)+" is more than your largest single dose ("+fmtMg(settings.single)+").");
+  const near=others.filter(x=>Math.abs(x.t-d.t)<settings.gap*H).sort((a,b)=>Math.abs(a.t-d.t)-Math.abs(b.t-d.t))[0];
+  if(near)out.push("It's only "+dur(Math.abs(near.t-d.t))+" from another dose ("+fmtTime(near.t)+"); your minimum gap is "+settings.gap+" hours.");
+  return {out,over:maxWin>settings.limit};
+}
+function ask(d,res,ignoreId){
+  pending={d,ignoreId};$("mList").innerHTML=res.out.map(x=>"<li>"+esc(x)+"</li>").join("");
+  $("mHelp").innerHTML=res.over?"If you've already taken this, call Poison Control at <b>1-800-222-1222</b> (US) now, even if you feel fine. If you haven't taken it yet, don't.":"If you haven't taken it yet, wait. If you already did, log it so your timer stays accurate.";
+  $("modal").classList.add("show");$("mCancel").focus();
+}
+$("logBtn").addEventListener("click",()=>{
+  const per=+$("per").value,n=+$("qty").value,t=new Date($("when").value).getTime();
+  if(!(per>0)||!(n>0)){$("preview").textContent="Enter mg per pill and how many.";return}
+  if(!isFinite(t)){$("preview").textContent="Enter the time you took it.";return}
+  const d={kind:"dose",id:"d"+t+"-"+Math.random().toString(36).slice(2,7),t,mg:per*n,per,n,label:$("name").value.trim().slice(0,60)};
+  const res=problems(d);if(res.out.length)ask(d,res);else commit(d);
+});
+function commit(d){saveDose(d);$("when").value=toLocalInput(Date.now());$("preview").textContent="Logged "+fmtMg(d.mg)+" at "+fmtTime(d.t)+"."}
+$("mCancel").addEventListener("click",()=>{pending=null;$("modal").classList.remove("show")});
+$("mOk").addEventListener("click",()=>{if(pending){if(pending.ignoreId)saveDose(pending.d);else commit(pending.d)}pending=null;$("modal").classList.remove("show")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("show"))$("mCancel").click()});
+
+$("hist").addEventListener("click",e=>{
+  const del=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
+  if(del){const b=del;if(b.dataset.sure){delDose(b.dataset.del)}else{b.dataset.sure="1";b.textContent="Tap to confirm"}}
+  if(ed){const d=doses.find(x=>x.id===ed.dataset.edit);if(!d)return;const li=ed.closest("li");
+    li.innerHTML='<div><label for="et">New time</label><input id="et" type="datetime-local" value="'+toLocalInput(d.t)+'"></div><button type="button" id="es" class="primary">Save</button><button type="button" id="ec">Cancel</button>';
+    $("ec").onclick=renderHist;$("es").onclick=()=>{const t=new Date($("et").value).getTime();if(!isFinite(t))return;const nd={...d,t};const res=problems(nd,d.id);if(res.out.length)ask(nd,res,d.id);else saveDose(nd)}}
+});
+
+$("saveSet").addEventListener("click",()=>{settings={limit:+$("limit").value,gap:+$("gap").value,single:+$("single").value};saveSettings();paint()});
+
+paint();setInterval(render,1000);setInterval(renderHist,60000);
+}
+</script>
+</body>
+</html>
