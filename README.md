@@ -1,17 +1,14 @@
-# Acetaminophen Safety
+# Acetaminophen Safety: Medicine dose timer
 
-A simple acetaminophen (paracetamol / Tylenol) dose timer that runs in your browser.
+A browser-based dose timer for common over-the-counter medicines, to help avoid accidental overdose.
 
-- Log each dose, including acetaminophen in combination products (cold & flu medicines, Excedrin, prescription painkillers).
-- Keeps a **rolling 24-hour total** against your daily limit.
-- Shows when your next dose is allowed, based on both the minimum time between doses and the 24-hour limit.
-- Warns before you log a dose that's too soon or over your limit.
+- Tracks **ingredients**, not just products, so acetaminophen in Tylenol, NyQuil, DayQuil, Tylenol PM and Excedrin all count toward one daily total.
+- Covers acetaminophen, ibuprofen, naproxen, aspirin, diphenhydramine, doxylamine, chlorpheniramine, dextromethorphan, guaifenesin, pseudoephedrine, cetirizine, loratadine and fexofenadine.
+- Keeps a **rolling 24-hour total** for each ingredient and shows when the next dose is allowed.
+- Checks a dose before you take it, and warns about limits, doses too close together, and overlaps within a drug group (NSAIDs, sedating antihistamines, daily allergy pills).
+- Limits default to typical US adult Drug Facts labels and can be edited to match your product or your doctor's instructions.
 - Your log stays in your own browser (localStorage). Nothing is sent anywhere. Use **Download backup** to keep a copy or move it to another device.
-
-## Use it
-
-Open the GitHub Pages site for this repository, or open `index.html` directly in a browser.
 
 ## Disclaimer
 
-This is a personal record-keeping aid, not medical advice. Always follow your product's label and your doctor's or pharmacist's instructions. If you think you've taken too much, call Poison Control at 1-800-222-1222 (US) or your local emergency number right away, even if you feel fine.
+This is a personal record-keeping aid, not medical advice. It does not check prescription drugs, alcohol, or every drug interaction. Always follow your product's label and your doctor's or pharmacist's instructions. If you think you've taken too much, call Poison Control at 1-800-222-1222 (US) or your local emergency number right away, even if you feel fine.
