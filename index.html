@@ -101,6 +101,7 @@ header h1{font-size:clamp(24px,4vw,34px)}
       <div><label for="name">Product</label><input id="name" placeholder="e.g. NyQuil, Advil"></div>
       <div><label for="qty">How many pills or doses</label><input id="qty" type="number" inputmode="decimal" min="0.5" step="0.5" max="10" value="1"></div>
       <div><label for="when">Taken at</label><input id="when" type="datetime-local"></div>
+      <div><label for="every">Label says one dose every</label><select id="every"><option value="0">Use ingredient default</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours (extended release)</option><option value="24">24 hours</option></select></div>
     </div>
     <div class="items" id="items"></div>
     <div class="row" style="margin-top:8px"><button type="button" id="addItem">Add ingredient</button></div>
@@ -228,14 +229,14 @@ const ING={
 const GROUPS={nsaid:"NSAIDs (ibuprofen, naproxen, aspirin) taken close together raise the risk of stomach bleeding and kidney harm. Ibuprofen can also block low-dose aspirin's heart protection.",
   sed:"These sedating antihistamines add up: more drowsiness, confusion and falls. Don't combine them.",
   daily:"Taking two once-a-day allergy medicines doesn't add relief and adds side effects."};
-/* presets: [label, group, count, [[ing,mg per unit],...]] */
+/* presets: [label, group, count, [[ing,mg per unit],...], product min hours between doses] */
 const PRESETS=[
-  ["Tylenol Regular 325 mg","Pain & fever",2,[["apap",325]]],["Tylenol Extra Strength 500 mg","Pain & fever",2,[["apap",500]]],["Tylenol 8 HR 650 mg","Pain & fever",2,[["apap",650]]],
+  ["Tylenol Regular 325 mg","Pain & fever",2,[["apap",325]]],["Tylenol Extra Strength 500 mg","Pain & fever",2,[["apap",500]]],["Tylenol 8 HR 650 mg","Pain & fever",2,[["apap",650]],8],
   ["Advil / Motrin 200 mg","Pain & fever",1,[["ibu",200]]],["Aleve 220 mg","Pain & fever",1,[["nap",220]]],["Aspirin 325 mg","Pain & fever",1,[["asa",325]]],["Low-dose aspirin 81 mg","Pain & fever",1,[["asa",81]]],
   ["Benadryl 25 mg","Sleep & allergy",1,[["dph",25]]],["ZzzQuil liquid (30 mL)","Sleep & allergy",1,[["dph",50]]],["Unisom SleepTabs 25 mg","Sleep & allergy",1,[["dox",25]]],["Chlor-Trimeton 4 mg","Sleep & allergy",1,[["cpm",4]]],
   ["Zyrtec 10 mg","Sleep & allergy",1,[["cet",10]]],["Claritin 10 mg","Sleep & allergy",1,[["lor",10]]],["Allegra 180 mg","Sleep & allergy",1,[["fex",180]]],
-  ["Delsym 12-hour (10 mL)","Cough & cold",1,[["dxm",60]]],["Mucinex 600 mg","Cough & cold",1,[["gua",600]]],["Mucinex DM","Cough & cold",1,[["gua",600],["dxm",30]]],["Sudafed 30 mg","Cough & cold",2,[["pse",30]]],
-  ["NyQuil Cold & Flu liquid (30 mL)","Combination products",1,[["apap",650],["dxm",30],["dox",12.5]]],["DayQuil Cold & Flu liquid (30 mL)","Combination products",1,[["apap",650],["dxm",20]]],
+  ["Delsym / CVS Cough DM 12-hour (10 mL)","Cough & cold",1,[["dxm",60]],12],["Robitussin DM (10 mL)","Cough & cold",1,[["dxm",20],["gua",200]],4],["Mucinex 600 mg (12-hour)","Cough & cold",1,[["gua",600]],12],["Mucinex DM (12-hour)","Cough & cold",1,[["gua",600],["dxm",30]],12],["Mucinex DM Max Strength (12-hour)","Cough & cold",1,[["gua",1200],["dxm",60]],12],["Sudafed 30 mg","Cough & cold",2,[["pse",30]]],
+  ["NyQuil Cold & Flu liquid (30 mL)","Combination products",1,[["apap",650],["dxm",30],["dox",12.5]],6],["DayQuil Cold & Flu liquid (30 mL)","Combination products",1,[["apap",650],["dxm",20]],4],
   ["Tylenol PM Extra Strength","Combination products",2,[["apap",500],["dph",25]]],["Advil PM (38 mg citrate = 25 mg)","Combination products",2,[["ibu",200],["dph",25]]],["Excedrin Extra Strength","Combination products",2,[["apap",250],["asa",250]]]
 ];
 const defaults=()=>Object.fromEntries(Object.entries(ING).map(([k,v])=>[k,{limit:v[3],gap:v[4],single:v[5]}]));
@@ -252,13 +253,14 @@ const fmtTime=t=>{const d=new Date(t),today=new Date(),tm=d.toLocaleTimeString([
 const dur=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/6e4),s=Math.floor(ms%6e4/1e3);return h?h+"h "+pad(m)+"m":m+"m "+pad(s)+"s"};
 
 /* amounts of one ingredient as points */
-const pts=(k,list=doses)=>list.flatMap(d=>d.items.filter(i=>i.ing===k).map(i=>({t:d.t,mg:i.mg})));
+const pts=(k,list=doses)=>list.flatMap(d=>d.items.filter(i=>i.ing===k).map(i=>({t:d.t,mg:i.mg,gap:+d.gap||0})));
+const gapOf=(k,x)=>Math.max(S[k].gap,x&&x.gap||0);
 const totalAt=(t,p)=>p.filter(x=>x.t>t-DAY&&x.t<=t).reduce((a,x)=>a+x.mg,0);
 function earliest(k,D){
   const now=Date.now(),s=S[k],p=pts(k),past=p.filter(x=>x.t<=now);
   if(D>s.limit)return null;
-  const last=past.length?Math.max(...past.map(x=>x.t)):0;
-  const t0=Math.max(now,last?last+s.gap*H:now);
+  const lp=past.sort((a,b)=>b.t-a.t)[0],last=lp?lp.t:0;
+  const t0=Math.max(now,last?last+gapOf(k,lp)*H:now);
   const c=[t0,...p.map(x=>x.t+DAY).filter(x=>x>t0)].sort((a,b)=>a-b);
   for(const x of c)if(totalAt(x,p)+D<=s.limit)return x;
   return null;
@@ -269,7 +271,7 @@ function dupNow(){
   const now=Date.now(),out=[],seen=new Set();
   for(const g of Object.keys(GROUPS)){
     const ks=Object.keys(ING).filter(k=>ING[k][2]===g);
-    const recent=ks.map(k=>{const p=pts(k).filter(x=>x.t<=now);const last=p.length?Math.max(...p.map(x=>x.t)):0;return {k,last}}).filter(x=>x.last&&now-x.last<S[x.k].gap*H);
+    const recent=ks.map(k=>{const lp=pts(k).filter(x=>x.t<=now).sort((a,b)=>b.t-a.t)[0];return {k,last:lp?lp.t:0,g:gapOf(k,lp)}}).filter(x=>x.last&&now-x.last<x.g*H);
     if(recent.length>1&&!seen.has(g)){seen.add(g);out.push({g,names:recent.map(x=>nm(x.k))})}
   }
   return out;
@@ -287,7 +289,7 @@ function renderCards(){
     else{const e=earliest(k,D);
       if(e===null){cls="wait";verdict="Won't fit";when="A "+fmtMg(D)+" dose is over your daily limit."}
       else if(e<=now+500){verdict="OK now";when="Up to "+fmtMg(Math.min(s.single,s.limit-tot))+" fits"+(past.length?". Last: "+fmtTime(past[0].t):"")}
-      else{cls="wait";verdict="Wait "+dur(e-now);when=fmtMg(D)+" OK at "+fmtTime(e)+(past.length&&e>past[0].t+s.gap*H+6e4?" (daily limit)":"")}}
+      else{cls="wait";verdict="Wait "+dur(e-now);when=fmtMg(D)+" OK at "+fmtTime(e)+(past.length&&e>past[0].t+gapOf(k,past[0])*H+6e4?" (daily limit)":past.length&&past[0].gap>s.gap?" ("+past[0].gap+"-hour product)":"")}}
     return '<div class="ing '+cls+'"><h3>'+esc(nm(k))+'</h3><div class="brand">'+esc(ING[k][1])+'</div><div class="bar"><i style="width:'+Math.min(100,tot/s.limit*100).toFixed(1)+'%"></i></div><div class="tot"><b>'+fmtMg(tot)+'</b> of '+fmtMg(s.limit)+'</div><div class="verdict">'+esc(verdict)+'</div><div class="when">'+esc(when)+'</div></div>';
   }).join("");
   const oa=$("overAlert");
@@ -299,7 +301,7 @@ function renderCards(){
 function renderHist(){
   const now=Date.now(),list=[...doses].sort((a,b)=>b.t-a.t).filter(d=>d.t>now-3*DAY);
   $("empty").style.display=list.length?"none":"block";
-  $("hist").innerHTML=list.map(d=>'<li class="'+(d.t<=now-DAY?"old":"")+'"><div><b>'+esc(d.label||nm(d.items[0]?.ing))+'</b><small>'+esc(d.items.map(i=>nm(i.ing)+" "+fmtMg(i.mg)).join(" · "))+" · "+esc(fmtTime(d.t))+'</small></div><button type="button" data-edit="'+esc(d.id)+'">Edit time</button><button type="button" data-del="'+esc(d.id)+'">Delete</button></li>').join("");
+  $("hist").innerHTML=list.map(d=>'<li class="'+(d.t<=now-DAY?"old":"")+'"><div><b>'+esc(d.label||nm(d.items[0]?.ing))+'</b><small>'+esc(d.items.map(i=>nm(i.ing)+" "+fmtMg(i.mg)).join(" · "))+(d.gap?" · every "+d.gap+" h":"")+" · "+esc(fmtTime(d.t))+'</small></div><button type="button" data-edit="'+esc(d.id)+'">Edit</button><button type="button" data-del="'+esc(d.id)+'">Delete</button></li>').join("");
 }
 
 function renderLimits(){
@@ -312,7 +314,7 @@ function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({v:2,doses,settings:{ings:S}}));return true}catch(e){$("sync").textContent="Couldn't save in this browser";return false}}
 function load(st){
   if(!st)return;
-  doses=(st.doses||[]).filter(x=>x&&isFinite(+x.t)).map(x=>x.items?{id:String(x.id||"d"+x.t),t:+x.t,label:String(x.label||"").slice(0,60),n:+x.n||1,items:merge(x.items.map(i=>({ing:String(i.ing),mg:+i.mg})))}
+  doses=(st.doses||[]).filter(x=>x&&isFinite(+x.t)).map(x=>x.items?{id:String(x.id||"d"+x.t),t:+x.t,gap:+x.gap||0,label:String(x.label||"").slice(0,60),n:+x.n||1,items:merge(x.items.map(i=>({ing:String(i.ing),mg:+i.mg})))}
     :{id:String(x.id||"d"+x.t),t:+x.t,label:String(x.label||"Acetaminophen").slice(0,60),n:+x.n||1,items:[{ing:"apap",mg:+x.mg}]}).filter(d=>d.items.length);
   S=defaults();const s=st.settings||{};
   if(s.ings){for(const k in S)if(s.ings[k])S[k]={limit:+s.ings[k].limit||S[k].limit,gap:+s.ings[k].gap||S[k].gap,single:+s.ings[k].single||S[k].single}}
@@ -334,7 +336,7 @@ function addRow(ing="apap",mg=""){const n=++rowN,div=document.createElement("div
 function readForm(){
   const n=+$("qty").value||0,t=new Date($("when").value).getTime();
   const items=merge([...document.querySelectorAll("#items .item")].map(r=>({ing:r.querySelector(".ri").value,mg:(+r.querySelector(".rm").value||0)*n})));
-  return {n,t,items,label:$("name").value.trim().slice(0,60)};
+  return {n,t,items,gap:+$("every").value||0,label:$("name").value.trim().slice(0,60)};
 }
 function problems(d,ignoreId){
   const others=doses.filter(x=>x.id!==ignoreId),all=others.concat(d),out=[];let over=false;
@@ -342,8 +344,9 @@ function problems(d,ignoreId){
     const win=Math.max(...p.filter(x=>x.t>=d.t-DAY&&x.t<=d.t+DAY).map(x=>totalAt(x.t,p)));
     if(win>s.limit){over=true;out.push(nm(k)+": brings your 24-hour total to "+fmtMg(win)+", over your "+fmtMg(s.limit)+" limit.")}
     if(it.mg>s.single)out.push(nm(k)+": "+fmtMg(it.mg)+" is more than your largest single dose ("+fmtMg(s.single)+").");
-    const near=pts(k,others).filter(x=>Math.abs(x.t-d.t)<s.gap*H).sort((a,b)=>Math.abs(a.t-d.t)-Math.abs(b.t-d.t))[0];
-    if(near)out.push(nm(k)+": only "+dur(Math.abs(near.t-d.t))+" from another dose ("+fmtTime(near.t)+"); minimum gap is "+s.gap+" hours.");
+    const need=x=>Math.max(s.gap,+d.gap||0,x.gap||0);
+    const near=pts(k,others).filter(x=>Math.abs(x.t-d.t)<need(x)*H).sort((a,b)=>Math.abs(a.t-d.t)-Math.abs(b.t-d.t))[0];
+    if(near)out.push(nm(k)+": only "+dur(Math.abs(near.t-d.t))+" from another dose ("+fmtTime(near.t)+"); minimum gap is "+need(near)+" hours.");
   }
   const flagged=new Set();
   for(const it of d.items){const g=ING[it.ing][2];if(!GROUPS[g]||flagged.has(g))continue;
@@ -362,17 +365,17 @@ function check(){
     if(e===null)return '<li><span class="no">'+esc(nm(it.ing))+' '+fmtMg(it.mg)+':</span> over your daily limit.</li>';
     if(e<=now+500)return '<li><span class="ok">'+esc(nm(it.ing))+' '+fmtMg(it.mg)+':</span> OK now.</li>';
     return '<li><span class="hold">'+esc(nm(it.ing))+' '+fmtMg(it.mg)+':</span> wait until '+esc(fmtTime(e))+' ('+dur(e-now)+').</li>'}).join("");
-  const pr=problems({t:isFinite(f.t)?f.t:now,items:f.items},null);
+  const pr=problems({t:isFinite(f.t)?f.t:now,items:f.items,gap:f.gap},null);
   const dupLines=pr.out.filter(x=>x.startsWith("Overlap")).map(x=>'<li><span class="hold">'+esc(x)+'</span></li>').join("");
   if(isNow)c.innerHTML='<b>If you take this now</b><ul>'+lines+dupLines+'</ul>';
   else c.innerHTML='<b>At '+esc(fmtTime(f.t))+'</b><ul>'+(pr.out.length?pr.out.map(x=>'<li><span class="hold">'+esc(x)+'</span></li>').join(""):'<li><span class="ok">No problems found with your limits.</span></li>')+'</ul>';
 }
 $("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];
-  $("name").value=p[0];$("qty").value=p[2];$("items").innerHTML="";p[3].forEach(([k,mg])=>addRow(k,mg));
+  $("name").value=p[0];$("qty").value=p[2];$("every").value=String(p[4]||0);$("items").innerHTML="";p[3].forEach(([k,mg])=>addRow(k,mg));
   document.querySelectorAll("#presets button").forEach(x=>x.classList.toggle("on",x===b));check()});
 $("items").addEventListener("click",e=>{const b=e.target.closest(".rx");if(b){b.closest(".item").remove();check()}});
 $("items").addEventListener("input",check);$("items").addEventListener("change",check);
-["qty","when","name"].forEach(i=>$(i).addEventListener("input",check));
+["qty","when","name","every"].forEach(i=>$(i).addEventListener("input",check));$("every").addEventListener("change",check);
 $("addItem").addEventListener("click",()=>{addRow("apap","");check()});
 $("nowBtn").addEventListener("click",()=>{$("when").value=toLocalInput(Date.now());check()});
 addRow("apap",500);$("qty").value=2;$("name").value="Tylenol Extra Strength 500 mg";$("when").value=toLocalInput(Date.now());
@@ -386,7 +389,7 @@ $("logBtn").addEventListener("click",()=>{
   const f=readForm();
   if(!f.items.length||!f.n){$("logMsg").textContent="Add an ingredient, its mg, and how many.";return}
   if(!isFinite(f.t)){$("logMsg").textContent="Enter the time you took it.";return}
-  const d={id:"d"+f.t+"-"+Math.random().toString(36).slice(2,7),t:f.t,label:f.label,n:f.n,items:f.items};
+  const d={id:"d"+f.t+"-"+Math.random().toString(36).slice(2,7),t:f.t,label:f.label,n:f.n,gap:f.gap,items:f.items};
   const res=problems(d);if(res.out.length)ask(d,res);else commit(d);
 });
 function commit(d){saveDose(d);$("when").value=toLocalInput(Date.now());$("logMsg").textContent="Logged "+(d.label||"dose")+" at "+fmtTime(d.t)+".";check()}
@@ -398,8 +401,8 @@ $("hist").addEventListener("click",e=>{
   const del=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
   if(del){if(del.dataset.sure)delDose(del.dataset.del);else{del.dataset.sure="1";del.textContent="Tap to confirm"}}
   if(ed){const d=doses.find(x=>x.id===ed.dataset.edit);if(!d)return;const li=ed.closest("li");
-    li.innerHTML='<div><label for="et">New time</label><input id="et" type="datetime-local" value="'+toLocalInput(d.t)+'"></div><button type="button" id="es" class="primary">Save</button><button type="button" id="ec">Cancel</button>';
-    $("ec").onclick=renderHist;$("es").onclick=()=>{const t=new Date($("et").value).getTime();if(!isFinite(t))return;const nd={...d,t};const res=problems(nd,d.id);if(res.out.length)ask(nd,res,d.id);else saveDose(nd)}}
+    li.innerHTML='<div><label for="et">Time</label><input id="et" type="datetime-local" value="'+toLocalInput(d.t)+'"><label for="eg" style="margin-top:6px">Label says one dose every</label><select id="eg">'+[[0,"Ingredient default"],[4,"4 hours"],[6,"6 hours"],[8,"8 hours"],[12,"12 hours"],[24,"24 hours"]].map(([v,l])=>'<option value="'+v+'"'+((+d.gap||0)===v?" selected":"")+'>'+l+'</option>').join("")+'</select></div><button type="button" id="es" class="primary">Save</button><button type="button" id="ec">Cancel</button>';
+    $("ec").onclick=renderHist;$("es").onclick=()=>{const t=new Date($("et").value).getTime();if(!isFinite(t))return;const nd={...d,t,gap:+$("eg").value||0};const res=problems(nd,d.id);if(res.out.length)ask(nd,res,d.id);else saveDose(nd)}}
 });
 
 renderLimits();
