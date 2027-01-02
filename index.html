@@ -153,6 +153,11 @@ header h1{font-size:clamp(24px,4vw,34px)}
 .formsw input{width:auto;min-height:0;accent-color:var(--teal)}
 .formsw label:has(input:checked){border-color:var(--teal);background:var(--mint)}
 #strength .grid{margin-top:10px}
+.inter{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card)}
+.inter summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px;color:var(--warn)}
+.inter ul{margin:0 0 8px;padding-left:20px;font-size:15px}
+.inter li{margin-bottom:6px}.inter li.stop{color:var(--bad);font-weight:600}
+.inter p{font-size:13px;color:var(--mute);margin:0 0 12px}
 #summary .empty{color:var(--mute);font-size:15px}
 .chip .ce{border-inline-start:1px solid var(--line);min-width:44px;padding:6px 10px;color:var(--mute)}
 #check{margin-top:14px;border-radius:12px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
@@ -252,11 +257,12 @@ td small{display:block;color:var(--mute);font-size:12px}
         <li><b>NSAIDs:</b> ibuprofen, naproxen and aspirin. Taking two together raises the risk of stomach bleeding and kidney harm.</li>
         <li><b>Drowsy medicines:</b> diphenhydramine, doxylamine, chlorpheniramine, melatonin and codeine. They stack up, so you get more drowsiness and confusion, and codeine with them can slow breathing.</li>
         <li><b>Decongestants:</b> pseudoephedrine and phenylephrine together can raise blood pressure and heart rate. FDA has proposed removing oral phenylephrine from shelves because studies found it doesn't relieve congestion; it's still sold for now.</li>
+        <li><b>Label interaction warnings.</b> When you pick a product, it lists the "do not use with" and "ask a pharmacist first" warnings from its label, like MAOIs with dextromethorphan or blood thinners with NSAIDs.</li>
         <li><b>Each product's own daily maximum.</b> It warns before you go over the label's limit, like 2 caplets of Tylenol PM in 24 hours.</li>
         <li><b>Pseudoephedrine in many products.</b> Sudafed, Claritin-D, Zyrtec-D, Allegra-D, Aleve-D, Advil Cold &amp; Sinus and Mucinex D all add to one daily total.</li>
         <li><b>Daily allergy pills:</b> cetirizine, loratadine and fexofenadine. Taking two doesn't help more.</li>
       </ul>
-      <p class="note">It doesn't check every drug interaction, prescriptions or alcohol. Ask a pharmacist if you combine medicines regularly.</p>
+      <p class="note">It doesn't check every drug interaction or your prescriptions. Ask a pharmacist if you combine medicines regularly.</p>
     </div>
     <div class="panel">
       <h2>Keep in mind</h2>
@@ -373,6 +379,30 @@ const PRESETS=[
   ["Aleve-D","Behind the counter",1,[["nap",220],["pse",120]],12,0,2],["Advil Cold & Sinus","Behind the counter",1,[["ibu",200],["pse",30]],4,0,6],["Mucinex D","Behind the counter",2,[["gua",600],["pse",60]],12,0,4],
   ["Guaifenesin with codeine liquid","Behind the counter",10,[["gua",100],["cod",10]],4,5,60]
 ];
+/* Label-based "do not use / ask a doctor or pharmacist first" notes, by ingredient. Not a complete interaction list. */
+const INTER={
+  maoi:["stop","An MAOI (some medicines for depression, psychiatric conditions or Parkinson's), or stopped one in the last 2 weeks: do not use."],
+  ssri:["ask","An antidepressant such as an SSRI or SNRI (sertraline, fluoxetine, venlafaxine): can add up to serotonin syndrome."],
+  bp:["ask","Heart disease, high blood pressure, thyroid disease, diabetes, or trouble urinating from an enlarged prostate."],
+  thin:["ask","A blood thinner (warfarin, Eliquis, Xarelto) or a steroid like prednisone."],
+  heart:["ask","Aspirin for heart attack or stroke: ibuprofen and naproxen can block its benefit."],
+  nsaidcond:["ask","Stomach ulcers or bleeding, kidney disease, heart disease, or high blood pressure, or a diuretic (water pill)."],
+  warf:["ask","Warfarin: acetaminophen can raise its effect."],
+  liver:["ask","Liver disease, or 3 or more alcoholic drinks a day."],
+  sed:["ask","Sedatives, sleep medicines, anxiety medicines, or other antihistamines. Avoid alcohol."],
+  opi:["stop","Other opioids (like hydrocodone or oxycodone), benzodiazepines (like Xanax) or alcohol: together they can slow or stop breathing."],
+  breath:["ask","A breathing problem such as emphysema or chronic bronchitis, or glaucoma."],
+  dphskin:["stop","Any other product with diphenhydramine, even a cream used on skin: do not use together."],
+  juice:["ask","Fruit juice or antacids with aluminum or magnesium: take with water, not at the same time."],
+  caf:["ask","Coffee, tea, soda or energy drinks: this adds more caffeine."]
+};
+const ING_INTER={dxm:["maoi","ssri"],pse:["maoi","bp"],pe:["maoi","bp"],ibu:["thin","heart","nsaidcond"],nap:["thin","heart","nsaidcond"],asa:["thin","nsaidcond"],
+  apap:["warf","liver"],dph:["sed","breath","dphskin"],dox:["sed","breath"],cpm:["sed","breath"],cod:["opi","sed","breath"],mel:["sed"],cet:["sed"],fex:["juice"],caf:["caf"]};
+function interHTML(items){
+  const keys=[...new Set(items.flatMap(i=>ING_INTER[i.ing]||[]))].sort((a,b)=>(INTER[a][0]==="stop"?0:1)-(INTER[b][0]==="stop"?0:1));
+  if(!keys.length)return "";
+  return '<details class="inter"><summary>Check with a pharmacist first if you take or have…</summary><ul>'+keys.map(k=>'<li class="'+INTER[k][0]+'">'+esc(INTER[k][1])+'</li>').join("")+'</ul><p>Mostly from the Drug Facts label warnings. Not a complete list. For anything else, ask a pharmacist or use an <a href="https://www.drugs.com/drug_interactions.html" target="_blank" rel="noopener">interaction checker</a>.</p></details>';
+}
 const CATS={"Pain & fever":["pain","M10.5 20.5l10-10a4.95 4.95 0 0 0-7-7l-10 10a4.95 4.95 0 0 0 7 7zM8.5 8.5l7 7"],
   "Sleep & allergy":["sleep","M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
   "Cough & cold":["cough","M12 2.7l5.7 5.7a8 8 0 1 1-11.3 0z"],
@@ -502,7 +532,7 @@ function renderStrength(){
 function renderSummary(){
   const el=$("summary");
   if(!sel){el.innerHTML='<div class="empty">Tap a product above to check or log it.</div>';return}
-  el.innerHTML='<div class="pname">'+esc(sel.name)+'</div><div class="pdet">'+esc(perLabel(sel))+(sel.gap?' · one dose every '+sel.gap+' hours':'')+(sel.maxU?' · label max '+sel.maxU+(sel.per?' mL':sel.maxU===1?' pill':' pills')+' in 24 hours':'')+'</div>';
+  el.innerHTML='<div class="pname">'+esc(sel.name)+'</div><div class="pdet">'+esc(perLabel(sel))+(sel.gap?' · one dose every '+sel.gap+' hours':'')+(sel.maxU?' · label max '+sel.maxU+(sel.per?' mL':sel.maxU===1?' pill':' pills')+' in 24 hours':'')+'</div>'+interHTML(sel.items);
 }
 function readForm(){
   const n=+$("qty").value||0,t=new Date($("when").value).getTime();
