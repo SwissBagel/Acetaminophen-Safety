@@ -298,9 +298,12 @@ td small{display:block;color:var(--mute);font-size:12px}
 #selbar b{flex:1 1 160px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #selbar button{min-height:40px;font-size:14px;padding:6px 12px;border-color:transparent}
 #barAdd{background:var(--teal);color:#fff;font-weight:600}#barAdd:disabled{background:transparent;color:var(--bg);opacity:.75;font-weight:500}
-#barCheck{background:var(--bg);color:var(--ink)}#barX{background:transparent;color:var(--bg);min-width:40px}
+#barCheck{background:var(--bg);color:var(--ink);font-weight:600}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none;max-width:calc(100vw - 24px)}
+#toast.show{display:block}#barX{background:transparent;color:var(--bg);min-width:40px}
 </style>
-<div id="selbar" role="region" aria-label="Selected product"><b id="barName"></b><button type="button" id="barAdd">Add to cabinet</button><button type="button" id="barCheck">Check this dose</button><button type="button" id="barX" aria-label="Close">×</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="selbar" role="region" aria-label="Selected product"><b id="barName"></b><button type="button" id="barAdd">Add to cabinet</button><button type="button" id="barCheck">Log dose</button><button type="button" id="barX" aria-label="Close">×</button></div>
 <div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle"><div class="card">
   <div class="wtop"><img src="icon.svg" alt=""><div><h2 id="wTitle">Medicine dose timer</h2><p>Helps you avoid accidentally taking too much of a medicine.</p></div></div>
   <div class="wbody">
@@ -583,11 +586,11 @@ function updCabBtn(){
   const b=$("cabAdd"),ba=$("barAdd"),st=inCabinet();
   const lbl=!sel?"Add to cabinet":st&&st.same?"✓ "+sel.name+" is in your cabinet":(st?"Update ":"Add ")+sel.name;
   if(b){b.disabled=!sel||!!(st&&st.same);b.textContent=lbl;b.title=sel?"":"Tap a product below first"}
-  if(ba){$("barName").textContent=sel?sel.name:"";ba.disabled=!sel||!!(st&&st.same);ba.textContent=st&&st.same?"✓ In your cabinet":st?"Update in cabinet":"Add to cabinet"}
+  if(ba){const q=+$("qty").value||0,liq=isLiq();$("barName").textContent=sel?sel.name+" · "+q+(liq?" mL":q===1?" pill or dose":" pills or doses"):"";ba.disabled=!sel||!!(st&&st.same);ba.textContent=st&&st.same?"✓ In your cabinet":st?"Update in cabinet":"Add to cabinet"}
 }
 const bar=$("selbar"),hideBar=()=>bar.classList.remove("show");
 $("barAdd").addEventListener("click",addSelToCabinet);
-$("barCheck").addEventListener("click",()=>{hideBar();$("logbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"})});
+$("barCheck").addEventListener("click",()=>{$("when").value=toLocalInput(Date.now());$("logBtn").click()});
 $("barX").addEventListener("click",hideBar);
 $("logBtn").addEventListener("click",hideBar);
 $("saveCab").addEventListener("click",()=>{
@@ -626,7 +629,9 @@ $("logBtn").addEventListener("click",()=>{
   const d={id:"d"+f.t+"-"+Math.random().toString(36).slice(2,7),t:f.t,label:f.label,n:f.n,unit:f.unit,gap:f.gap,items:f.items};
   const res=problems(d);if(res.out.length)ask(d,res);else commit(d);
 });
-function commit(d){saveDose(d);$("when").value=toLocalInput(Date.now());$("logMsg").textContent="Logged "+(d.label||"dose")+" at "+fmtTime(d.t)+".";check()}
+let toastT=0;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3500)}
+function commit(d){saveDose(d);$("when").value=toLocalInput(Date.now());const m="Logged "+(d.label||"dose")+" at "+fmtTime(d.t)+".";$("logMsg").textContent=m;toast("✓ "+m);check()}
 $("mCancel").addEventListener("click",()=>{pending=null;$("modal").classList.remove("show")});
 $("mOk").addEventListener("click",()=>{if(pending){if(pending.ignoreId)saveDose(pending.d);else commit(pending.d)}pending=null;$("modal").classList.remove("show")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("show"))$("mCancel").click()});
