@@ -3,8 +3,8 @@
 A browser-based dose timer for common over-the-counter medicines, to help avoid accidental overdose.
 
 - Tracks **ingredients**, not just products, so acetaminophen in Tylenol, NyQuil, DayQuil, Tylenol PM and Excedrin all count toward one daily total.
-- Covers acetaminophen, ibuprofen, naproxen, aspirin, diphenhydramine, doxylamine, chlorpheniramine, dextromethorphan, guaifenesin, pseudoephedrine, codeine, cetirizine, loratadine and fexofenadine.
-- Color-coded product tiles, including behind-the-counter products (pseudoephedrine decongestants and codeine cough syrup), plus a **My cabinet** row for your own saved products.
+- Covers acetaminophen, ibuprofen, naproxen, aspirin, diphenhydramine, doxylamine, chlorpheniramine, dextromethorphan, guaifenesin, pseudoephedrine, codeine, melatonin, cetirizine, loratadine and fexofenadine.
+- Color-coded product tiles, including behind-the-counter products (pseudoephedrine decongestants and codeine cough syrup), plus a **My cabinet** row for saved products and custom store-brand products. Logging a dose is just: tap a product, enter how many, log.
 - Uses each product's own label timing, so 12- and 24-hour products are timed correctly.
 - Keeps a **rolling 24-hour total** for each ingredient and shows when the next dose is allowed.
 - Checks a dose before you take it, and warns about limits, doses too close together, and overlaps within a drug group (NSAIDs, sedating antihistamines, daily allergy pills).

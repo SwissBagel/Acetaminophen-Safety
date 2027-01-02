@@ -101,8 +101,9 @@ header h1{font-size:clamp(24px,4vw,34px)}
 #cabinet .caticon{background:var(--teal)}#cabinet .caticon svg{stroke:var(--bg)}
 #cabinet .cat h3{color:var(--ink)}
 .cabadd{margin-inline-start:auto;background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600;font-size:14px;min-height:40px;padding:6px 14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cabnew{font-size:14px;min-height:40px;padding:6px 14px;background:var(--bg);border-color:var(--teal);color:var(--ink)}
 .cabadd:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default;font-weight:500}
-@media(max-width:600px){.cabadd{margin-inline-start:0;width:100%}}
+@media(max-width:600px){.cabadd{margin-inline-start:0;width:100%}.cabnew{width:100%}}
 #cabinet .presets button,#cabinet .chip .cx{background:var(--bg)}
 .cat-pain{--c:light-dark(#c62828,#ff7b7b);--t:light-dark(#fdecec,#3a1a1f);--b:light-dark(#f3c4c4,#5c2a31)}
 .cat-sleep{--c:light-dark(#6d3fc0,#c4a1ff);--t:light-dark(#f1eafd,#2a2140);--b:light-dark(#d9c8f6,#463a68)}
@@ -118,6 +119,13 @@ header h1{font-size:clamp(24px,4vw,34px)}
 .items{display:grid;gap:8px;margin-top:12px}
 .item{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end}
 .item button{min-height:44px;padding:6px 12px}
+.custom{margin-top:14px;border:1px dashed var(--teal);border-radius:14px;padding:16px;background:var(--bg)}
+.custom h3{font-size:19px}
+.logbox{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+#summary .pname{font-family:Outfit,sans-serif;font-size:22px;font-weight:600}
+#summary .pdet{color:var(--mute);font-size:15px;margin-top:2px}
+#summary .empty{color:var(--mute);font-size:15px}
+.chip .ce{border-inline-start:1px solid var(--line);min-width:44px;padding:6px 10px;color:var(--mute)}
 #check{margin-top:14px;border-radius:12px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
 #check ul{margin:6px 0 0;padding-left:20px}
 #check li{margin-bottom:4px}
@@ -126,19 +134,29 @@ header h1{font-size:clamp(24px,4vw,34px)}
 <section class="wrap">
   <div class="panel">
     <h2>Check or log a dose</h2>
-    <p class="note" style="margin:0 0 6px">Tap a product to fill in its ingredients, then check them against your box. Formulas change and vary by country.</p>
+    <p class="note" style="margin:0 0 6px">Tap a product to check or log it. Amounts are typical US labels, so compare them with your box.</p>
     <div id="cabinet"></div>
-    <div id="presets"></div>
-    <div class="grid" style="margin-top:14px">
-      <div><label for="name">Product</label><input id="name" placeholder="e.g. NyQuil, Advil"></div>
-      <div><label for="qty">How many pills or doses</label><input id="qty" type="number" inputmode="decimal" min="0.5" step="0.5" max="10" value="1"></div>
-      <div><label for="when">Taken at</label><input id="when" type="datetime-local"></div>
-      <div><label for="every">Label says one dose every</label><select id="every"><option value="0">Use ingredient default</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours (extended release)</option><option value="24">24 hours</option></select></div>
+    <div id="custom" class="custom" hidden>
+      <h3 id="cusTitle">Create a custom product</h3>
+      <p class="note" style="margin:4px 0 12px;font-size:14px">For a store brand or strength that isn't listed. Copy the amounts from the Drug Facts label on the box.</p>
+      <div class="grid">
+        <div><label for="name">Product name</label><input id="name" placeholder="e.g. CVS Cough DM"></div>
+        <div><label for="cqty">Usual dose (pills or doses)</label><input id="cqty" type="number" inputmode="decimal" min="0.5" step="0.5" max="10" value="1"></div>
+        <div><label for="every">Label says one dose every</label><select id="every"><option value="0">Not sure (use ingredient default)</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours (extended release)</option><option value="24">24 hours</option></select></div>
+      </div>
+      <div class="items" id="items"></div>
+      <div class="row" style="margin-top:10px"><button type="button" id="addItem">Add ingredient</button><button type="button" class="primary" id="saveCab">Save to my cabinet</button><button type="button" id="cusCancel">Cancel</button><span id="cabMsg" class="note" style="font-size:14px" role="status"></span></div>
     </div>
-    <div class="items" id="items"></div>
-    <div class="row" style="margin-top:8px"><button type="button" id="addItem">Add ingredient</button><button type="button" id="saveCab">Save to my cabinet</button><span id="cabMsg" class="note" style="font-size:14px"></span></div>
-    <div id="check"></div>
-    <div class="row"><button class="primary" id="logBtn" type="button">Log dose</button><button type="button" id="nowBtn">Set time to now</button><span id="logMsg" class="note" style="font-size:15px"></span></div>
+    <div id="presets"></div>
+    <div class="logbox" id="logbox">
+      <div id="summary"></div>
+      <div class="grid" style="margin-top:12px">
+        <div><label for="qty">How many pills or doses</label><input id="qty" type="number" inputmode="decimal" min="0.5" step="0.5" max="10" value="1"></div>
+        <div><label for="when">Taken at</label><input id="when" type="datetime-local"></div>
+      </div>
+      <div id="check"></div>
+      <div class="row"><button class="primary" id="logBtn" type="button">Log dose</button><button type="button" id="nowBtn">Set time to now</button><span id="logMsg" class="note" style="font-size:15px"></span></div>
+    </div>
   </div>
 </section>
 
@@ -192,7 +210,7 @@ td small{display:block;color:var(--mute);font-size:12px}
       <ul>
         <li><b>Acetaminophen in many products.</b> Tylenol, NyQuil, DayQuil, Tylenol PM and Excedrin all add to the same daily total.</li>
         <li><b>NSAIDs:</b> ibuprofen, naproxen and aspirin. Taking two together raises the risk of stomach bleeding and kidney harm.</li>
-        <li><b>Drowsy medicines:</b> diphenhydramine, doxylamine, chlorpheniramine and codeine. They stack up, so you get more drowsiness and confusion, and codeine with them can slow breathing.</li>
+        <li><b>Drowsy medicines:</b> diphenhydramine, doxylamine, chlorpheniramine, melatonin and codeine. They stack up, so you get more drowsiness and confusion, and codeine with them can slow breathing.</li>
         <li><b>Pseudoephedrine in many products.</b> Sudafed, Claritin-D, Zyrtec-D, Allegra-D, Aleve-D, Advil Cold &amp; Sinus and Mucinex D all add to one daily total.</li>
         <li><b>Daily allergy pills:</b> cetirizine, loratadine and fexofenadine. Taking two doesn't help more.</li>
       </ul>
@@ -202,7 +220,8 @@ td small{display:block;color:var(--mute);font-size:12px}
       <h2>Keep in mind</h2>
       <ul>
         <li>Ask about lower limits if you have liver or kidney disease, stomach ulcers, high blood pressure or heart disease, drink alcohol daily, are over 65, or are pregnant.</li>
-        <li>Sleep aids (ZzzQuil, Unisom) are once a night. Don't add alcohol or other sedating medicines.</li>
+        <li>Sleep aids (ZzzQuil, Unisom, melatonin) are once a night. Don't add alcohol or other sedating medicines.</li>
+        <li>Melatonin is a supplement, so amounts aren't checked like medicines. Tests have found gummies often contain more than the label says. Keep them away from children.</li>
         <li>Pain relievers: see a doctor if you need them more than 10 days for pain or 3 days for fever.</li>
         <li>This is for adults. Children's doses depend on weight and the children's product label.</li>
       </ul>
@@ -264,6 +283,7 @@ const ING={
   dxm:["Dextromethorphan","Delsym, Robitussin; in NyQuil, DayQuil","",120,4,60],
   gua:["Guaifenesin","Mucinex, Robitussin","",2400,4,1200],
   pse:["Pseudoephedrine","Sudafed, Claritin-D, Zyrtec-D, Allegra-D, Aleve-D","",240,4,60,240],
+  mel:["Melatonin","Supplement: tablets and gummies","sed",10,24,10],
   cod:["Codeine","Guaifenesin with codeine syrup","sed",120,4,20],
   cet:["Cetirizine","Zyrtec","daily",10,24,10],
   lor:["Loratadine","Claritin","daily",10,24,10],
@@ -278,6 +298,7 @@ const PRESETS=[
   ["Advil / Motrin 200 mg","Pain & fever",1,[["ibu",200]]],["Aleve 220 mg","Pain & fever",1,[["nap",220]]],["Aspirin 325 mg","Pain & fever",1,[["asa",325]]],["Low-dose aspirin 81 mg","Pain & fever",1,[["asa",81]]],
   ["Benadryl 25 mg","Sleep & allergy",1,[["dph",25]]],["ZzzQuil liquid (30 mL)","Sleep & allergy",1,[["dph",50]]],["Unisom SleepTabs 25 mg","Sleep & allergy",1,[["dox",25]]],["Chlor-Trimeton 4 mg","Sleep & allergy",1,[["cpm",4]]],
   ["Zyrtec 10 mg","Sleep & allergy",1,[["cet",10]]],["Claritin 10 mg","Sleep & allergy",1,[["lor",10]]],["Allegra 180 mg","Sleep & allergy",1,[["fex",180]]],
+  ["Melatonin 3 mg tablet","Sleep & allergy",1,[["mel",3]],24],["Melatonin 5 mg tablet","Sleep & allergy",1,[["mel",5]],24],["Melatonin 10 mg tablet","Sleep & allergy",1,[["mel",10]],24],["Melatonin gummies 2.5 mg","Sleep & allergy",2,[["mel",2.5]],24],["Melatonin gummies 5 mg","Sleep & allergy",1,[["mel",5]],24],
   ["Delsym / CVS Cough DM 12-hour (10 mL)","Cough & cold",1,[["dxm",60]],12],["Robitussin DM (10 mL)","Cough & cold",1,[["dxm",20],["gua",200]],4],["Mucinex 600 mg (12-hour)","Cough & cold",1,[["gua",600]],12],["Mucinex DM (12-hour)","Cough & cold",1,[["gua",600],["dxm",30]],12],["Mucinex DM Max Strength (12-hour)","Cough & cold",1,[["gua",1200],["dxm",60]],12],
   ["NyQuil Cold & Flu liquid (30 mL)","Combination products",1,[["apap",650],["dxm",30],["dox",12.5]],6],["DayQuil Cold & Flu liquid (30 mL)","Combination products",1,[["apap",650],["dxm",20]],4],
   ["Tylenol PM Extra Strength","Combination products",2,[["apap",500],["dph",25]]],["Advil PM (38 mg citrate = 25 mg)","Combination products",2,[["ibu",200],["dph",25]]],["Excedrin Extra Strength","Combination products",2,[["apap",250],["asa",250]]],
@@ -395,10 +416,17 @@ let rowN=0;
 function addRow(ing="apap",mg=""){const n=++rowN,div=document.createElement("div");div.className="item";
   div.innerHTML='<div><label for="ri-'+n+'">Ingredient</label><select id="ri-'+n+'" class="ri">'+opts(ing)+'</select></div><div><label for="rm-'+n+'">mg per pill or dose</label><input id="rm-'+n+'" class="rm" type="number" inputmode="decimal" min="0" step="any" value="'+esc(mg)+'"></div><button type="button" class="rx" aria-label="Remove ingredient">Remove</button>';
   $("items").appendChild(div)}
+let sel=null;
+const perLabel=p=>p.items.map(i=>nm(i.ing)+" "+fmtMg(i.mg)).join(" + ");
+function renderSummary(){
+  const el=$("summary");
+  if(!sel){el.innerHTML='<div class="empty">Tap a product above to check or log it.</div>';return}
+  el.innerHTML='<div class="pname">'+esc(sel.name)+'</div><div class="pdet">'+esc(perLabel(sel))+' per pill or dose'+(sel.gap?' · one every '+sel.gap+' hours':'')+'</div>';
+}
 function readForm(){
   const n=+$("qty").value||0,t=new Date($("when").value).getTime();
-  const items=merge([...document.querySelectorAll("#items .item")].map(r=>({ing:r.querySelector(".ri").value,mg:(+r.querySelector(".rm").value||0)*n})));
-  return {n,t,items,gap:+$("every").value||0,label:$("name").value.trim().slice(0,60)};
+  const items=sel?merge(sel.items.map(i=>({ing:i.ing,mg:i.mg*n}))):[];
+  return {n,t,items,gap:sel?sel.gap:0,label:sel?sel.name:""};
 }
 function problems(d,ignoreId){
   const others=doses.filter(x=>x.id!==ignoreId),all=others.concat(d),out=[];let over=false;
@@ -418,7 +446,8 @@ function problems(d,ignoreId){
 }
 function check(){updCabBtn();
   const f=readForm(),c=$("check");
-  if(!f.items.length||!f.n){c.innerHTML='<span class="note" style="font-size:15px">Fill in an ingredient and amount to see whether this dose is OK.</span>';return}
+  if(!sel){c.innerHTML="";return}
+  if(!f.n){c.innerHTML='<span class="note" style="font-size:15px">Enter how many you took or plan to take.</span>';return}
   const now=Date.now(),isNow=Math.abs(f.t-now)<5*6e4||!isFinite(f.t);
   const lines=f.items.map(it=>{const s=S[it.ing];
     if(!isNow)return "";
@@ -432,57 +461,78 @@ function check(){updCabBtn();
   if(isNow)c.innerHTML='<b>If you take this now</b><ul>'+lines+dupLines+'</ul>';
   else c.innerHTML='<b>At '+esc(fmtTime(f.t))+'</b><ul>'+(pr.out.length?pr.out.map(x=>'<li><span class="hold">'+esc(x)+'</span></li>').join(""):'<li><span class="ok">No problems found with your limits.</span></li>')+'</ul>';
 }
+function selectProduct(prod,btn){
+  sel={name:prod.name,n:prod.n,gap:+prod.gap||0,items:prod.items.map(i=>({ing:i.ing,mg:+i.mg})),fromCab:!!prod.fromCab};
+  $("qty").value=prod.n;renderSummary();
+  document.querySelectorAll("#presets [data-p],#cabinet [data-c]").forEach(x=>x.classList.toggle("on",x===btn));
+  $("logMsg").textContent="";check();
+}
 $("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];
-  $("name").value=p[0];$("qty").value=p[2];$("every").value=String(p[4]||0);$("items").innerHTML="";p[3].forEach(([k,mg])=>addRow(k,mg));
-  document.querySelectorAll("#presets button,#cabinet button").forEach(x=>x.classList.toggle("on",x===b));check();bar.classList.add("show")});
+  selectProduct({name:p[0],n:p[2],gap:p[4]||0,items:p[3].map(([ing,mg])=>({ing,mg}))},b);bar.classList.add("show")});
 function renderCab(){
-  $("cabinet").innerHTML='<section class="cat"><div class="cathead"><span class="caticon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.6 1.6-7L2 9.2l7.1-.6L12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7z"/></svg></span><h3>My cabinet</h3><span class="catsub">Your saved products</span><button type="button" id="cabAdd" class="cabadd" disabled>Add to cabinet</button><span id="cabTopMsg" class="catsub" role="status"></span></div>'+(cabinet.length?'<div class="presets">'+cabinet.map(c=>'<span class="chip"><button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+'</button><button type="button" class="cx" data-cx="'+esc(c.id)+'" aria-label="Remove '+esc(c.name)+' from my cabinet">×</button></span>').join("")+'</div>':'<p class="note" style="margin:0 0 6px">Tap any product below, then tap <b>Add</b> up here to save it. You can also fill in your own product in the form and save it.</p>')+'</section>';updCabBtn();
+  $("cabinet").innerHTML='<section class="cat"><div class="cathead"><span class="caticon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.6 1.6-7L2 9.2l7.1-.6L12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7z"/></svg></span><h3>My cabinet</h3><span class="catsub">Your saved products</span><button type="button" id="cabAdd" class="cabadd" disabled>Add to cabinet</button><button type="button" id="cabNew" class="cabnew">Create custom</button><span id="cabTopMsg" class="catsub" role="status"></span></div>'
+   +(cabinet.length?'<div class="presets">'+cabinet.map(c=>'<span class="chip"><button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+'</button><button type="button" class="ce" data-ce="'+esc(c.id)+'" aria-label="Edit '+esc(c.name)+'">Edit</button><button type="button" class="cx" data-cx="'+esc(c.id)+'" aria-label="Remove '+esc(c.name)+' from my cabinet">×</button></span>').join("")+'</div>'
+   :'<p class="note" style="margin:0 0 6px">Tap any product below, then tap <b>Add</b> to save it here. For a product that isn\'t listed, tap <b>Create custom</b>.</p>')+'</section>';
+  if(sel)document.querySelectorAll("#cabinet [data-c]").forEach(x=>{const c=cabinet.find(c=>c.id===x.dataset.c);x.classList.toggle("on",!!c&&c.name===sel.name&&sel.fromCab)});
+  updCabBtn();
 }
-function fillForm(name,n,gap,items,btn){
-  $("name").value=name;$("qty").value=n;$("every").value=String(gap||0);$("items").innerHTML="";items.forEach(i=>addRow(i.ing,i.mg));
-  document.querySelectorAll("#presets button,#cabinet button").forEach(x=>x.classList.toggle("on",x===btn));check();
+let editId=null;
+function openCustom(c){
+  editId=c?c.id:null;$("custom").hidden=false;$("cusTitle").textContent=c?"Edit "+c.name:"Create a custom product";
+  $("name").value=c?c.name:"";$("cqty").value=c?c.n:1;$("every").value=String(c?c.gap||0:0);$("items").innerHTML="";
+  (c?c.items:[{ing:"apap",mg:""}]).forEach(i=>addRow(i.ing,i.mg));$("cabMsg").textContent="";$("name").focus();
 }
+function closeCustom(){$("custom").hidden=true;editId=null}
 $("cabinet").addEventListener("click",e=>{
+  if(e.target.closest("#cabNew")){openCustom(null);return}
+  if(e.target.closest("#cabAdd")){addSelToCabinet();return}
+  const ce=e.target.closest("[data-ce]");if(ce){const c=cabinet.find(c=>c.id===ce.dataset.ce);if(c)openCustom(c);return}
   const x=e.target.closest("[data-cx]");
-  if(x){if(x.dataset.sure){cabinet=cabinet.filter(c=>c.id!==x.dataset.cx);lsSave();renderCab();$("cabMsg").textContent="Removed."}else{x.dataset.sure="1";x.textContent="Remove?";x.style.color="var(--bad)"}return}
-  const b=e.target.closest("[data-c]");if(!b)return;const c=cabinet.find(c=>c.id===b.dataset.c);if(c)fillForm(c.name,c.n,c.gap,c.items,b);
+  if(x){if(x.dataset.sure){cabinet=cabinet.filter(c=>c.id!==x.dataset.cx);lsSave();renderCab();const m=$("cabTopMsg");if(m)m.textContent="Removed."}else{x.dataset.sure="1";x.textContent="Remove?";x.style.color="var(--bad)"}return}
+  const b=e.target.closest("[data-c]");if(!b)return;const c=cabinet.find(c=>c.id===b.dataset.c);if(c)selectProduct({...c,fromCab:true},b);
 });
-function formProduct(){
-  const name=$("name").value.trim().slice(0,60),n=+$("qty").value||1;
-  const items=merge([...document.querySelectorAll("#items .item")].map(r=>({ing:r.querySelector(".ri").value,mg:+r.querySelector(".rm").value||0})));
-  return {name,n,gap:+$("every").value||0,items};
-}
-function saveToCabinet(msg){
-  const f=formProduct();
-  if(!f.name){msg("Give it a product name first.");$("name").focus();return}
-  if(!f.items.length){msg("Add at least one ingredient with its mg.");return}
-  const ex=cabinet.find(c=>c.name.toLowerCase()===f.name.toLowerCase()),entry={id:ex?ex.id:"c"+Date.now().toString(36),...f};
+function putCabinet(entry){
+  const ex=cabinet.find(c=>(editId&&c.id===editId)||c.name.toLowerCase()===entry.name.toLowerCase());
+  entry.id=ex?ex.id:"c"+Date.now().toString(36);
   cabinet=ex?cabinet.map(c=>c.id===ex.id?entry:c):cabinet.concat(entry);
-  const ok=lsSave();renderCab();msg(ok?(ex?"Updated "+f.name+".":"Added "+f.name+"."):"Couldn't save.");
+  return {ok:lsSave(),updated:!!ex};
+}
+function inCabinet(){
+  if(!sel)return null;const ex=cabinet.find(c=>c.name.toLowerCase()===sel.name.toLowerCase());
+  return ex?{ex,same:ex.gap===sel.gap&&JSON.stringify(ex.items)===JSON.stringify(sel.items)}:null;
+}
+function addSelToCabinet(){
+  if(!sel)return;editId=null;const r=putCabinet({name:sel.name,n:+$("qty").value||sel.n,gap:sel.gap,items:sel.items});
+  renderCab();const m=$("cabTopMsg");if(m)m.textContent=r.ok?(r.updated?"Updated "+sel.name+".":"Added "+sel.name+"."):"Couldn't save.";
 }
 function updCabBtn(){
-  const b=$("cabAdd");if(!b)return;const f=formProduct();
-  const ex=f.name&&cabinet.find(c=>c.name.toLowerCase()===f.name.toLowerCase());
-  const same=ex&&ex.n===f.n&&ex.gap===f.gap&&JSON.stringify(ex.items)===JSON.stringify(f.items);
-  if(!f.name||!f.items.length){b.disabled=true;b.textContent="Add to cabinet";b.title="Tap a product below first"}
-  else if(same){b.disabled=true;b.textContent="✓ "+f.name+" is in your cabinet";b.title=""}
-  else{b.disabled=false;b.textContent=(ex?"Update ":"Add ")+f.name;b.title=""}
-  const ba=$("barAdd");if(ba){$("barName").textContent=f.name;ba.disabled=!!same||!f.name||!f.items.length;ba.textContent=same?"✓ In your cabinet":ex?"Update in cabinet":"Add to cabinet"}
+  const b=$("cabAdd"),ba=$("barAdd"),st=inCabinet();
+  const lbl=!sel?"Add to cabinet":st&&st.same?"✓ "+sel.name+" is in your cabinet":(st?"Update ":"Add ")+sel.name;
+  if(b){b.disabled=!sel||!!(st&&st.same);b.textContent=lbl;b.title=sel?"":"Tap a product below first"}
+  if(ba){$("barName").textContent=sel?sel.name:"";ba.disabled=!sel||!!(st&&st.same);ba.textContent=st&&st.same?"✓ In your cabinet":st?"Update in cabinet":"Add to cabinet"}
 }
 const bar=$("selbar"),hideBar=()=>bar.classList.remove("show");
-$("barAdd").addEventListener("click",()=>saveToCabinet(t=>{const m=$("cabTopMsg");if(m)m.textContent=t}));
-$("barCheck").addEventListener("click",()=>{hideBar();$("check").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"})});
+$("barAdd").addEventListener("click",addSelToCabinet);
+$("barCheck").addEventListener("click",()=>{hideBar();$("logbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"})});
 $("barX").addEventListener("click",hideBar);
 $("logBtn").addEventListener("click",hideBar);
-$("saveCab").addEventListener("click",()=>saveToCabinet(t=>$("cabMsg").textContent=t));
-$("cabinet").addEventListener("click",e=>{if(e.target.closest("#cabAdd"))saveToCabinet(t=>{const m=$("cabTopMsg");if(m)m.textContent=t})});
+$("saveCab").addEventListener("click",()=>{
+  const name=$("name").value.trim().slice(0,60),n=+$("cqty").value||1;
+  const items=merge([...document.querySelectorAll("#items .item")].map(r=>({ing:r.querySelector(".ri").value,mg:+r.querySelector(".rm").value||0})));
+  if(!name){$("cabMsg").textContent="Give it a product name first.";$("name").focus();return}
+  if(!items.length){$("cabMsg").textContent="Add at least one ingredient with its mg.";return}
+  const entry={name,n,gap:+$("every").value||0,items},r=putCabinet(entry);
+  if(!r.ok){$("cabMsg").textContent="Couldn't save.";return}
+  closeCustom();renderCab();const m=$("cabTopMsg");if(m)m.textContent=(r.updated?"Updated ":"Saved ")+name+".";
+  const btn=[...document.querySelectorAll("#cabinet [data-c]")].find(x=>x.dataset.c===entry.id);selectProduct({...entry,fromCab:true},btn);
+});
+$("cusCancel").addEventListener("click",closeCustom);
 renderCab();
-$("items").addEventListener("click",e=>{const b=e.target.closest(".rx");if(b){b.closest(".item").remove();check()}});
-$("items").addEventListener("input",check);$("items").addEventListener("change",check);
-["qty","when","name","every"].forEach(i=>$(i).addEventListener("input",check));$("every").addEventListener("change",check);
-$("addItem").addEventListener("click",()=>{addRow("apap","");check()});
+$("items").addEventListener("click",e=>{const b=e.target.closest(".rx");if(b)b.closest(".item").remove()});
+["qty","when"].forEach(i=>$(i).addEventListener("input",check));
+$("addItem").addEventListener("click",()=>addRow("apap",""));
 $("nowBtn").addEventListener("click",()=>{$("when").value=toLocalInput(Date.now());check()});
-addRow("apap",500);$("qty").value=2;$("name").value="Tylenol Extra Strength 500 mg";$("when").value=toLocalInput(Date.now());
+$("when").value=toLocalInput(Date.now());renderSummary();
 
 function ask(d,res,ignoreId){
   pending={d,ignoreId};$("mList").innerHTML=res.out.map(x=>"<li>"+esc(x)+"</li>").join("");
@@ -491,7 +541,8 @@ function ask(d,res,ignoreId){
 }
 $("logBtn").addEventListener("click",()=>{
   const f=readForm();
-  if(!f.items.length||!f.n){$("logMsg").textContent="Add an ingredient, its mg, and how many.";return}
+  if(!sel){$("logMsg").textContent="Tap a product above first.";return}
+  if(!f.n){$("logMsg").textContent="Enter how many you took.";return}
   if(!isFinite(f.t)){$("logMsg").textContent="Enter the time you took it.";return}
   const d={id:"d"+f.t+"-"+Math.random().toString(36).slice(2,7),t:f.t,label:f.label,n:f.n,gap:f.gap,items:f.items};
   const res=problems(d);if(res.out.length)ask(d,res);else commit(d);
