@@ -329,7 +329,7 @@ td small{display:block;color:var(--mute);font-size:12px}
 const DAY=864e5,H=36e5,KEY="apap-log",$=i=>document.getElementById(i);
 /* ingredient: [name, brands, group, limit mg/24h, min gap h, max single mg] — typical US adult OTC label */
 const ING={
-  apap:["Acetaminophen","Tylenol; in NyQuil, DayQuil, Excedrin",null,3000,6,1000],
+  apap:["Acetaminophen","Tylenol; in NyQuil, DayQuil, Excedrin, Tylenol with Naproxen, Advil Dual Action",null,3000,6,1000],
   ibu:["Ibuprofen","Advil, Motrin","nsaid",1200,4,400],
   nap:["Naproxen sodium","Aleve","nsaid",660,8,440],
   asa:["Aspirin","Bayer, Ecotrin; in Excedrin","nsaid",3900,4,1000],
@@ -366,6 +366,7 @@ const PRESETS=[
   ["NyQuil Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",30],["dox",12.5]],6,30,120],["NyQuil Severe Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20],["dox",12.5],["pe",10]],4,30,120],
   ["DayQuil Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20],["pe",10]],4,30,120],["DayQuil Severe Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20],["gua",400],["pe",10]],4,30,120],
   ["Tylenol PM Extra Strength","Combination products",2,[["apap",500],["dph",25]],24,0,2],["Advil PM (38 mg citrate = 25 mg)","Combination products",2,[["ibu",200],["dph",25]],24,0,2],["Excedrin Extra Strength","Combination products",2,[["apap",250],["asa",250],["caf",65]],6,0,8],
+  ["Tylenol with Naproxen","Combination products",2,[["apap",325],["nap",110]],12,0,4],["Advil Dual Action with Acetaminophen","Combination products",2,[["apap",250],["ibu",125]],8,0,6],
   ["Sudafed 30 mg","Behind the counter",2,[["pse",30]],4,0,8],["Sudafed 12 Hour 120 mg","Behind the counter",1,[["pse",120]],12,0,2],
   ["Claritin-D 12 Hour","Behind the counter",1,[["lor",5],["pse",120]],12,0,2],["Claritin-D 24 Hour","Behind the counter",1,[["lor",10],["pse",240]],24,0,1],
   ["Zyrtec-D","Behind the counter",1,[["cet",5],["pse",120]],12,0,2],["Allegra-D 12 Hour","Behind the counter",1,[["fex",60],["pse",120]],12,0,2],["Allegra-D 24 Hour","Behind the counter",1,[["fex",180],["pse",240]],24,0,1],
