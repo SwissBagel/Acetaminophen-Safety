@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e5e6f">
+<script>try{var t=localStorage.getItem("dose-timer-theme");if(t==="light"||t==="dark")document.documentElement.style.colorScheme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-title" content="Dose timer">
 <meta name="application-name" content="Dose timer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,9 +48,9 @@ header h1{font-size:clamp(24px,4vw,34px)}
 #dupAlert{background:var(--warnbg);color:var(--warn)}
 .alert p{margin:4px 0 0;color:var(--ink)}
 </style>
-<header><div class="wrap"><h1>Medicine dose timer</h1><span class="hright"><span id="sync">Saved in this browser</span><button type="button" id="helpBtn" class="help" aria-label="How this site works" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.6v.01"/></svg></button></span></div></header>
+<header><div class="wrap"><h1>Medicine dose timer</h1><span class="hright"><span id="sync">Saved in this browser</span><button type="button" id="themeBtn" class="help" aria-label="Switch to dark mode"><svg viewBox="0 0 24 24" aria-hidden="true" id="themeIcon"></svg></button><button type="button" id="helpBtn" class="help" aria-label="How this site works" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.6v.01"/></svg></button></span></div></header>
 <style>
-.hright{display:flex;align-items:center;gap:12px}
+.hright{display:flex;align-items:center;gap:10px}
 .help{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;display:inline-flex;align-items:center;justify-content:center}
 .help svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .help:hover{background:rgba(255,255,255,.22)}
@@ -659,6 +660,13 @@ $("resetBtn").addEventListener("click",()=>{$("resetBtn").style.display="none";$
 $("resetNo").addEventListener("click",()=>{$("resetAsk").style.display="none";$("resetBtn").style.display=""});
 $("resetYes").addEventListener("click",()=>{const n=doses.length;doses=[];lsSave();paint();$("resetAsk").style.display="none";$("resetBtn").style.display="";$("resetMsg").textContent="Erased "+n+" dose"+(n===1?"":"s")+"."});
 
+{const K="dose-timer-theme",mq=matchMedia("(prefers-color-scheme: dark)"),btn=$("themeBtn"),ic=$("themeIcon");
+  const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',MOON='<path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7z"/>';
+  const saved=()=>{try{const t=localStorage.getItem(K);return t==="light"||t==="dark"?t:null}catch(e){return null}};
+  const cur=()=>saved()||(mq.matches?"dark":"light");
+  const show=()=>{const d=cur()==="dark";ic.innerHTML=d?SUN:MOON;btn.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");btn.title=btn.getAttribute("aria-label")};
+  btn.addEventListener("click",()=>{const next=cur()==="dark"?"light":"dark";document.documentElement.style.colorScheme=next;try{localStorage.setItem(K,next)}catch(e){}show()});
+  mq.addEventListener("change",show);show();}
 {const W="dose-timer-welcomed",w=$("welcome");let back=null;
   const open=()=>{back=document.activeElement;w.classList.add("show");w.querySelector(".card").scrollTop=0;$("wGo").focus({preventScroll:true})};
   const close=()=>{w.classList.remove("show");try{localStorage.setItem(W,"1")}catch(e){}(back&&back.focus?back:$("helpBtn")).focus()};
