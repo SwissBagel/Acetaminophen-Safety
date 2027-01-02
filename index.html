@@ -82,6 +82,10 @@ header h1{font-size:clamp(24px,4vw,34px)}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .presets button{font-size:14px;min-height:40px;padding:6px 12px}
 .presets button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.chip{display:inline-flex;border:1px solid var(--teal);border-radius:10px;overflow:hidden}
+.chip button{border:0;border-radius:0}
+.chip .cx{border-inline-start:1px solid var(--line);min-width:44px;padding:6px 10px;color:var(--mute)}
+#cabinet .pgroup{color:var(--teal)}
 .pgroup{font-size:13px;color:var(--mute);margin:12px 0 6px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .items{display:grid;gap:8px;margin-top:12px}
@@ -96,6 +100,7 @@ header h1{font-size:clamp(24px,4vw,34px)}
   <div class="panel">
     <h2>Check or log a dose</h2>
     <p class="note" style="margin:0 0 6px">Tap a product to fill in its ingredients, then check them against your box. Formulas change and vary by country.</p>
+    <div id="cabinet"></div>
     <div id="presets"></div>
     <div class="grid" style="margin-top:14px">
       <div><label for="name">Product</label><input id="name" placeholder="e.g. NyQuil, Advil"></div>
@@ -104,7 +109,7 @@ header h1{font-size:clamp(24px,4vw,34px)}
       <div><label for="every">Label says one dose every</label><select id="every"><option value="0">Use ingredient default</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="8">8 hours</option><option value="12">12 hours (extended release)</option><option value="24">24 hours</option></select></div>
     </div>
     <div class="items" id="items"></div>
-    <div class="row" style="margin-top:8px"><button type="button" id="addItem">Add ingredient</button></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="addItem">Add ingredient</button><button type="button" id="saveCab">Save to my cabinet</button><span id="cabMsg" class="note" style="font-size:14px"></span></div>
     <div id="check"></div>
     <div class="row"><button class="primary" id="logBtn" type="button">Log dose</button><button type="button" id="nowBtn">Set time to now</button><span id="logMsg" class="note" style="font-size:15px"></span></div>
   </div>
@@ -240,7 +245,7 @@ const PRESETS=[
   ["Tylenol PM Extra Strength","Combination products",2,[["apap",500],["dph",25]]],["Advil PM (38 mg citrate = 25 mg)","Combination products",2,[["ibu",200],["dph",25]]],["Excedrin Extra Strength","Combination products",2,[["apap",250],["asa",250]]]
 ];
 const defaults=()=>Object.fromEntries(Object.entries(ING).map(([k,v])=>[k,{limit:v[3],gap:v[4],single:v[5]}]));
-let doses=[],S=defaults(),pending=null;
+let doses=[],S=defaults(),cabinet=[],pending=null;
 
 const nm=k=>ING[k]?ING[k][0]:k;
 const fmtMg=n=>(Math.round(n*10)/10).toLocaleString()+" mg";
@@ -311,17 +316,18 @@ function paint(){renderCards();renderHist();check()}
 
 /* storage, converting the earlier acetaminophen-only log */
 function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
-function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({v:2,doses,settings:{ings:S}}));return true}catch(e){$("sync").textContent="Couldn't save in this browser";return false}}
+function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({v:2,doses,settings:{ings:S},cabinet}));return true}catch(e){$("sync").textContent="Couldn't save in this browser";return false}}
 function load(st){
   if(!st)return;
   doses=(st.doses||[]).filter(x=>x&&isFinite(+x.t)).map(x=>x.items?{id:String(x.id||"d"+x.t),t:+x.t,gap:+x.gap||0,label:String(x.label||"").slice(0,60),n:+x.n||1,items:merge(x.items.map(i=>({ing:String(i.ing),mg:+i.mg})))}
     :{id:String(x.id||"d"+x.t),t:+x.t,label:String(x.label||"Acetaminophen").slice(0,60),n:+x.n||1,items:[{ing:"apap",mg:+x.mg}]}).filter(d=>d.items.length);
+  cabinet=(Array.isArray(st.cabinet)?st.cabinet:[]).filter(c=>c&&Array.isArray(c.items)).map(c=>({id:String(c.id||Math.random().toString(36).slice(2)),name:String(c.name||"My product").slice(0,60),n:+c.n||1,gap:+c.gap||0,items:c.items.filter(i=>ING[i.ing]&&+i.mg>0).map(i=>({ing:String(i.ing),mg:+i.mg}))})).filter(c=>c.items.length).slice(0,40);
   S=defaults();const s=st.settings||{};
   if(s.ings){for(const k in S)if(s.ings[k])S[k]={limit:+s.ings[k].limit||S[k].limit,gap:+s.ings[k].gap||S[k].gap,single:+s.ings[k].single||S[k].single}}
   else if(s.limit)S.apap={limit:+s.limit,gap:+s.gap||6,single:+s.single||1000};
 }
 load(lsGet());{const cut=Date.now()-14*DAY;doses=doses.filter(d=>d.t>=cut)}lsSave();
-window.addEventListener("storage",e=>{if(e.key===KEY){load(lsGet());renderLimits();paint()}});
+window.addEventListener("storage",e=>{if(e.key===KEY){load(lsGet());renderLimits();renderCab();paint()}});
 const saveDose=d=>{doses=doses.filter(x=>x.id!==d.id).concat(d);lsSave();paint()};
 const delDose=id=>{doses=doses.filter(x=>x.id!==id);lsSave();paint()};
 
@@ -372,7 +378,29 @@ function check(){
 }
 $("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];
   $("name").value=p[0];$("qty").value=p[2];$("every").value=String(p[4]||0);$("items").innerHTML="";p[3].forEach(([k,mg])=>addRow(k,mg));
-  document.querySelectorAll("#presets button").forEach(x=>x.classList.toggle("on",x===b));check()});
+  document.querySelectorAll("#presets button,#cabinet button").forEach(x=>x.classList.toggle("on",x===b));check()});
+function renderCab(){
+  $("cabinet").innerHTML='<div class="pgroup">My cabinet</div>'+(cabinet.length?'<div class="presets">'+cabinet.map(c=>'<span class="chip"><button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+'</button><button type="button" class="cx" data-cx="'+esc(c.id)+'" aria-label="Remove '+esc(c.name)+' from my cabinet">×</button></span>').join("")+'</div>':'<p class="note" style="margin:0 0 6px">Fill in a product you keep at home and tap <b>Save to my cabinet</b> to add a one-tap button here.</p>');
+}
+function fillForm(name,n,gap,items,btn){
+  $("name").value=name;$("qty").value=n;$("every").value=String(gap||0);$("items").innerHTML="";items.forEach(i=>addRow(i.ing,i.mg));
+  document.querySelectorAll("#presets button,#cabinet button").forEach(x=>x.classList.toggle("on",x===btn));check();
+}
+$("cabinet").addEventListener("click",e=>{
+  const x=e.target.closest("[data-cx]");
+  if(x){if(x.dataset.sure){cabinet=cabinet.filter(c=>c.id!==x.dataset.cx);lsSave();renderCab();$("cabMsg").textContent="Removed."}else{x.dataset.sure="1";x.textContent="Remove?";x.style.color="var(--bad)"}return}
+  const b=e.target.closest("[data-c]");if(!b)return;const c=cabinet.find(c=>c.id===b.dataset.c);if(c)fillForm(c.name,c.n,c.gap,c.items,b);
+});
+$("saveCab").addEventListener("click",()=>{
+  const name=$("name").value.trim().slice(0,60),n=+$("qty").value||1;
+  const items=merge([...document.querySelectorAll("#items .item")].map(r=>({ing:r.querySelector(".ri").value,mg:+r.querySelector(".rm").value||0})));
+  if(!name){$("cabMsg").textContent="Give it a product name first.";$("name").focus();return}
+  if(!items.length){$("cabMsg").textContent="Add at least one ingredient with its mg.";return}
+  const ex=cabinet.find(c=>c.name.toLowerCase()===name.toLowerCase()),entry={id:ex?ex.id:"c"+Date.now().toString(36),name,n,gap:+$("every").value||0,items};
+  cabinet=ex?cabinet.map(c=>c.id===ex.id?entry:c):cabinet.concat(entry);
+  $("cabMsg").textContent=lsSave()?(ex?"Updated "+name+" in your cabinet.":"Saved "+name+" to your cabinet."):"Couldn't save.";renderCab();
+});
+renderCab();
 $("items").addEventListener("click",e=>{const b=e.target.closest(".rx");if(b){b.closest(".item").remove();check()}});
 $("items").addEventListener("input",check);$("items").addEventListener("change",check);
 ["qty","when","name","every"].forEach(i=>$(i).addEventListener("input",check));$("every").addEventListener("change",check);
@@ -411,14 +439,14 @@ $("saveSet").addEventListener("click",()=>{for(const k in ING){const L=+$("L-"+k
 $("defSet").addEventListener("click",()=>{S=defaults();renderLimits();$("setMsg").textContent=lsSave()?"Defaults restored.":"Couldn't save.";paint()});
 
 $("expBtn").addEventListener("click",()=>{
-  const blob=new Blob([JSON.stringify({app:"medicine-dose-timer",v:2,saved:Date.now(),doses,settings:{ings:S}},null,1)],{type:"application/json"});
+  const blob=new Blob([JSON.stringify({app:"medicine-dose-timer",v:2,saved:Date.now(),doses,settings:{ings:S},cabinet},null,1)],{type:"application/json"});
   const d=new Date(),a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="medicine-log-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".json";
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$("bkMsg").textContent="Backup downloaded.";
 });
 $("impFile").addEventListener("change",async e=>{
   const f=e.target.files[0];if(!f)return;
-  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.doses))throw 0;load(j);lsSave();renderLimits();paint();$("bkMsg").textContent="Restored "+doses.length+" doses."}
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.doses))throw 0;load(j);lsSave();renderLimits();renderCab();paint();$("bkMsg").textContent="Restored "+doses.length+" doses."}
   catch(err){$("bkMsg").textContent="That file isn't a valid backup."}
   e.target.value="";
 });
