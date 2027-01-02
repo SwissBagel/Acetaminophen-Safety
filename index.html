@@ -37,7 +37,7 @@ label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
 <body>
 
 <style>
-header{background:var(--teal);color:#fff;padding:18px 0}
+header{background:#0e5e6f;color:#fff;padding:18px 0}
 header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:clamp(24px,4vw,34px)}
 #sync{font-size:13px;opacity:.9}
@@ -47,7 +47,29 @@ header h1{font-size:clamp(24px,4vw,34px)}
 #dupAlert{background:var(--warnbg);color:var(--warn)}
 .alert p{margin:4px 0 0;color:var(--ink)}
 </style>
-<header><div class="wrap"><h1>Medicine dose timer</h1><span id="sync">Saved in this browser</span></div></header>
+<header><div class="wrap"><h1>Medicine dose timer</h1><span class="hright"><span id="sync">Saved in this browser</span><button type="button" id="helpBtn" class="help" aria-label="How this site works" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.6v.01"/></svg></button></span></div></header>
+<style>
+.hright{display:flex;align-items:center;gap:12px}
+.help{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.help svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.help:hover{background:rgba(255,255,255,.22)}
+#welcome{position:fixed;inset:0;z-index:20;background:rgba(4,16,19,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#welcome.show{display:flex}
+#welcome .card{background:var(--bg);color:var(--ink);border-radius:20px;max-width:620px;width:100%;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.wtop{background:#0e5e6f;color:#fff;padding:24px 24px 20px;display:flex;gap:16px;align-items:center;border-radius:20px 20px 0 0}
+.wtop img{width:64px;height:64px;border-radius:16px;flex:none}
+.wtop h2{font-size:clamp(26px,5vw,34px)}
+.wtop p{margin:4px 0 0;font-size:16px;opacity:.95}
+.wbody{padding:20px 24px 24px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.steps .n{width:40px;height:40px;border-radius:12px;background:var(--mint);color:var(--teal);font-family:Outfit,sans-serif;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
+.steps b{display:block;font-size:16px}
+.steps span.t{font-size:15px;color:var(--mute)}
+.wnote{margin:18px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.wwarn{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--badbg);font-size:14px}
+.wwarn b{color:var(--bad)}
+</style>
 <div class="wrap">
   <div id="overAlert" class="alert" role="alert"></div>
   <div id="dupAlert" class="alert"></div>
@@ -278,6 +300,20 @@ td small{display:block;color:var(--mute);font-size:12px}
 #barCheck{background:var(--bg);color:var(--ink)}#barX{background:transparent;color:var(--bg);min-width:40px}
 </style>
 <div id="selbar" role="region" aria-label="Selected product"><b id="barName"></b><button type="button" id="barAdd">Add to cabinet</button><button type="button" id="barCheck">Check this dose</button><button type="button" id="barX" aria-label="Close">×</button></div>
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle"><div class="card">
+  <div class="wtop"><img src="icon.svg" alt=""><div><h2 id="wTitle">Medicine dose timer</h2><p>Helps you avoid accidentally taking too much of a medicine.</p></div></div>
+  <div class="wbody">
+    <ol class="steps">
+      <li><span class="n" aria-hidden="true">1</span><div><b>Tap a product and log it</b><span class="t">Pick what you took, like Tylenol, NyQuil or Zyrtec, enter how many pills or mL, and tap Log dose.</span></div></li>
+      <li><span class="n" aria-hidden="true">2</span><div><b>It adds up every ingredient</b><span class="t">Acetaminophen hides in NyQuil, DayQuil, Excedrin and more. The cards at the top total each ingredient over the last 24 hours, across every product.</span></div></li>
+      <li><span class="n" aria-hidden="true">3</span><div><b>Know when your next dose is OK</b><span class="t">Each card counts down to your next safe dose. Before you log, it warns if a dose is too soon, over the label limit, or overlaps with a similar medicine.</span></div></li>
+      <li><span class="n" aria-hidden="true">4</span><div><b>Save what you keep at home</b><span class="t">Add products to My cabinet for one-tap logging, including store brands and liquids.</span></div></li>
+    </ol>
+    <p class="wnote"><b>Private by design.</b> Your log is saved only in this browser on this device. Nothing is sent anywhere. Use Download backup to move it to another device.</p>
+    <p class="wwarn"><b>Not medical advice.</b> For adults, using typical US label limits. Always follow your product's label and your doctor or pharmacist. If you've taken too much, call Poison Control at <b>1-800-222-1222</b> or 911, even if you feel fine.</p>
+    <div class="row"><button type="button" class="primary" id="wGo">Get started</button><span class="note" style="font-size:14px">Tap the ? at the top to see this again.</span></div>
+  </div>
+</div></div>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box">
   <h3 id="mTitle">Check before you log this</h3>
   <ul id="mList"></ul>
@@ -623,6 +659,15 @@ $("resetBtn").addEventListener("click",()=>{$("resetBtn").style.display="none";$
 $("resetNo").addEventListener("click",()=>{$("resetAsk").style.display="none";$("resetBtn").style.display=""});
 $("resetYes").addEventListener("click",()=>{const n=doses.length;doses=[];lsSave();paint();$("resetAsk").style.display="none";$("resetBtn").style.display="";$("resetMsg").textContent="Erased "+n+" dose"+(n===1?"":"s")+"."});
 
+{const W="dose-timer-welcomed",w=$("welcome");let back=null;
+  const open=()=>{back=document.activeElement;w.classList.add("show");w.querySelector(".card").scrollTop=0;$("wGo").focus({preventScroll:true})};
+  const close=()=>{w.classList.remove("show");try{localStorage.setItem(W,"1")}catch(e){}(back&&back.focus?back:$("helpBtn")).focus()};
+  $("helpBtn").addEventListener("click",open);$("wGo").addEventListener("click",close);
+  w.addEventListener("click",e=>{if(e.target===w)close()});
+  document.addEventListener("keydown",e=>{if(!w.classList.contains("show"))return;if(e.key==="Escape")close();
+    if(e.key==="Tab"){const f=[...w.querySelectorAll("button")];if(f.length===1){e.preventDefault();f[0].focus()}}});
+  let seen=null;try{seen=localStorage.getItem(W)}catch(e){}
+  if(!seen)open();}
 paint();setInterval(renderCards,1000);setInterval(()=>{renderHist();check()},30000);
 }
 </script>
