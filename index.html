@@ -405,7 +405,7 @@ const ING_INTER={dxm:["maoi","ssri"],pse:["maoi","bp"],pe:["maoi","bp"],ibu:["th
 function interHTML(items){
   const keys=[...new Set(items.flatMap(i=>ING_INTER[i.ing]||[]))].sort((a,b)=>(INTER[a][0]==="stop"?0:1)-(INTER[b][0]==="stop"?0:1));
   if(!keys.length)return "";
-  return '<details class="inter"><summary>Check with a pharmacist first if you take or have…</summary><ul>'+keys.map(k=>'<li class="'+INTER[k][0]+'">'+esc(INTER[k][1])+'</li>').join("")+'</ul><p>Mostly from the Drug Facts label warnings. Not a complete list. For anything else, ask a pharmacist or use an <a href="https://www.drugs.com/drug_interactions.html" target="_blank" rel="noopener">interaction checker</a>.</p></details>';
+  return '<details class="inter"><summary>Check with a pharmacist first if you take or have…</summary><ul>'+keys.map(k=>'<li class="'+INTER[k][0]+'">'+esc(INTER[k][1])+'</li>').join("")+'</ul><p>Based on Drug Facts label warnings and standard pharmacist guidance. Not a complete list. For anything else, ask a pharmacist or use an <a href="https://www.drugs.com/drug_interactions.html" target="_blank" rel="noopener">interaction checker</a>.</p></details>';
 }
 const CATS={"Pain & fever":["pain","M10.5 20.5l10-10a4.95 4.95 0 0 0-7-7l-10 10a4.95 4.95 0 0 0 7 7zM8.5 8.5l7 7"],
   "Sleep & allergy":["sleep","M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
