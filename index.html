@@ -632,7 +632,7 @@ function updCabBtn(){
 }
 const bar=$("selbar"),hideBar=()=>bar.classList.remove("show");
 $("barAdd").addEventListener("click",addSelToCabinet);
-$("barCheck").addEventListener("click",()=>{hideBar();$("logbox").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"})});
+$("barCheck").addEventListener("click",()=>{hideBar();const top=$("logbox").getBoundingClientRect().top+scrollY-12;scrollTo({top,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
 $("barX").addEventListener("click",hideBar);
 $("logBtn").addEventListener("click",hideBar);
 $("saveCab").addEventListener("click",()=>{
