@@ -251,6 +251,8 @@ td small{display:block;color:var(--mute);font-size:12px}
         <li><b>Acetaminophen in many products.</b> Tylenol, NyQuil, DayQuil, Tylenol PM and Excedrin all add to the same daily total.</li>
         <li><b>NSAIDs:</b> ibuprofen, naproxen and aspirin. Taking two together raises the risk of stomach bleeding and kidney harm.</li>
         <li><b>Drowsy medicines:</b> diphenhydramine, doxylamine, chlorpheniramine, melatonin and codeine. They stack up, so you get more drowsiness and confusion, and codeine with them can slow breathing.</li>
+        <li><b>Decongestants:</b> pseudoephedrine and phenylephrine together can raise blood pressure and heart rate. FDA has proposed removing oral phenylephrine from shelves because studies found it doesn't relieve congestion; it's still sold for now.</li>
+        <li><b>Each product's own daily maximum.</b> It warns before you go over the label's limit, like 2 caplets of Tylenol PM in 24 hours.</li>
         <li><b>Pseudoephedrine in many products.</b> Sudafed, Claritin-D, Zyrtec-D, Allegra-D, Aleve-D, Advil Cold &amp; Sinus and Mucinex D all add to one daily total.</li>
         <li><b>Daily allergy pills:</b> cetirizine, loratadine and fexofenadine. Taking two doesn't help more.</li>
       </ul>
@@ -336,7 +338,9 @@ const ING={
   cpm:["Chlorpheniramine","Chlor-Trimeton","sed",24,4,4],
   dxm:["Dextromethorphan","Delsym, Robitussin; in NyQuil, DayQuil","",120,4,60],
   gua:["Guaifenesin","Mucinex, Robitussin","",2400,4,1200],
-  pse:["Pseudoephedrine","Sudafed, Claritin-D, Zyrtec-D, Allegra-D, Aleve-D","",240,4,60,240],
+  pse:["Pseudoephedrine","Sudafed, Claritin-D, Zyrtec-D, Allegra-D, Aleve-D","decong",240,4,60,240],
+  pe:["Phenylephrine","Sudafed PE; in DayQuil, NyQuil Severe","decong",60,4,10],
+  caf:["Caffeine","In Excedrin (coffee and soda not counted)","",520,6,130],
   mel:["Melatonin","Supplement: tablets and gummies","sed",10,24,10],
   cod:["Codeine","Guaifenesin with codeine syrup","sed",120,4,20],
   cet:["Cetirizine","Zyrtec","daily",10,24,10],
@@ -345,22 +349,28 @@ const ING={
 };
 const GROUPS={nsaid:"NSAIDs (ibuprofen, naproxen, aspirin) taken close together raise the risk of stomach bleeding and kidney harm. Ibuprofen can also block low-dose aspirin's heart protection.",
   sed:"These all cause drowsiness and add up: more sleepiness, confusion and falls. With codeine they can also slow your breathing. Don't combine them.",
-  daily:"Taking two once-a-day allergy medicines doesn't add relief and adds side effects."};
+  daily:"Taking two once-a-day allergy medicines doesn't add relief and adds side effects.",
+  decong:"Pseudoephedrine and phenylephrine are both decongestants. Taking them together can raise your blood pressure and heart rate."};
 /* presets: [label, group, count, [[ing,mg per unit],...], product min hours between doses] */
+/* [label, group, default pills or mL, [[ingredient, mg per pill, or per `per` mL]], label hours between doses, per mL (liquids), label max pills or mL in 24 h]
+   Checked against current US Drug Facts labels (DailyMed and manufacturer labels), Jan 2027. */
 const PRESETS=[
-  ["Tylenol Regular 325 mg","Pain & fever",2,[["apap",325]]],["Tylenol Extra Strength 500 mg","Pain & fever",2,[["apap",500]]],["Tylenol 8 HR 650 mg","Pain & fever",2,[["apap",650]],8],
-  ["Advil / Motrin 200 mg","Pain & fever",1,[["ibu",200]]],["Aleve 220 mg","Pain & fever",1,[["nap",220]]],["Aspirin 325 mg","Pain & fever",1,[["asa",325]]],["Low-dose aspirin 81 mg","Pain & fever",1,[["asa",81]]],
-  ["Benadryl 25 mg","Sleep & allergy",1,[["dph",25]]],["ZzzQuil liquid","Sleep & allergy",30,[["dph",50]],0,30],["Unisom SleepTabs 25 mg","Sleep & allergy",1,[["dox",25]]],["Chlor-Trimeton 4 mg","Sleep & allergy",1,[["cpm",4]]],
-  ["Zyrtec 10 mg","Sleep & allergy",1,[["cet",10]]],["Claritin 10 mg","Sleep & allergy",1,[["lor",10]]],["Allegra 180 mg","Sleep & allergy",1,[["fex",180]]],
+  ["Tylenol Regular 325 mg","Pain & fever",2,[["apap",325]],4,0,10],["Tylenol Extra Strength 500 mg","Pain & fever",2,[["apap",500]],6,0,6],["Tylenol 8 HR 650 mg","Pain & fever",2,[["apap",650]],8,0,6],
+  ["Advil / Motrin 200 mg","Pain & fever",1,[["ibu",200]],4,0,6],["Aleve 220 mg","Pain & fever",1,[["nap",220]],8,0,3],["Aspirin 325 mg","Pain & fever",1,[["asa",325]],4,0,12],["Low-dose aspirin 81 mg","Pain & fever",1,[["asa",81]],4,0,48],
+  ["Benadryl 25 mg","Sleep & allergy",1,[["dph",25]],4,0,12],["ZzzQuil liquid","Sleep & allergy",30,[["dph",50]],24,30,30],["Unisom SleepTabs 25 mg","Sleep & allergy",1,[["dox",25]],24,0,1],["Chlor-Trimeton 4 mg","Sleep & allergy",1,[["cpm",4]],4,0,6],
+  ["Zyrtec 10 mg","Sleep & allergy",1,[["cet",10]],24,0,1],["Claritin 10 mg","Sleep & allergy",1,[["lor",10]],24,0,1],["Allegra 180 mg","Sleep & allergy",1,[["fex",180]],24,0,1],
   ["Melatonin 3 mg tablet","Sleep & allergy",1,[["mel",3]],24],["Melatonin 5 mg tablet","Sleep & allergy",1,[["mel",5]],24],["Melatonin 10 mg tablet","Sleep & allergy",1,[["mel",10]],24],["Melatonin gummies 2.5 mg","Sleep & allergy",2,[["mel",2.5]],24],["Melatonin gummies 5 mg","Sleep & allergy",1,[["mel",5]],24],
-  ["Delsym / CVS Cough DM 12-hour liquid","Cough & cold",10,[["dxm",30]],12,5],["Robitussin DM liquid","Cough & cold",10,[["dxm",10],["gua",100]],4,5],["Mucinex 600 mg (12-hour)","Cough & cold",1,[["gua",600]],12],["Mucinex DM (12-hour)","Cough & cold",1,[["gua",600],["dxm",30]],12],["Mucinex DM Max Strength (12-hour)","Cough & cold",1,[["gua",1200],["dxm",60]],12],
-  ["NyQuil Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",30],["dox",12.5]],6,30],["DayQuil Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20]],4,30],
-  ["Tylenol PM Extra Strength","Combination products",2,[["apap",500],["dph",25]]],["Advil PM (38 mg citrate = 25 mg)","Combination products",2,[["ibu",200],["dph",25]]],["Excedrin Extra Strength","Combination products",2,[["apap",250],["asa",250]]],
-  ["Sudafed 30 mg","Behind the counter",2,[["pse",30]],4],["Sudafed 12 Hour 120 mg","Behind the counter",1,[["pse",120]],12],
-  ["Claritin-D 12 Hour","Behind the counter",1,[["lor",5],["pse",120]],12],["Claritin-D 24 Hour","Behind the counter",1,[["lor",10],["pse",240]],24],
-  ["Zyrtec-D","Behind the counter",1,[["cet",5],["pse",120]],12],["Allegra-D 12 Hour","Behind the counter",1,[["fex",60],["pse",120]],12],["Allegra-D 24 Hour","Behind the counter",1,[["fex",180],["pse",240]],24],
-  ["Aleve-D","Behind the counter",1,[["nap",220],["pse",120]],12],["Advil Cold & Sinus","Behind the counter",1,[["ibu",200],["pse",30]],4],["Mucinex D","Behind the counter",2,[["gua",600],["pse",60]],12],
-  ["Guaifenesin with codeine liquid","Behind the counter",10,[["gua",100],["cod",10]],4,5]
+  ["Delsym / CVS Cough DM 12-hour liquid","Cough & cold",10,[["dxm",30]],12,5,20],["Robitussin DM liquid","Cough & cold",20,[["dxm",20],["gua",200]],4,20,120],
+  ["Mucinex 600 mg (12-hour)","Cough & cold",1,[["gua",600]],12,0,4],["Mucinex DM (12-hour)","Cough & cold",1,[["gua",600],["dxm",30]],12,0,4],["Mucinex DM Max Strength (12-hour)","Cough & cold",1,[["gua",1200],["dxm",60]],12,0,2],
+  ["Sudafed PE 10 mg","Cough & cold",1,[["pe",10]],4,0,6],
+  ["NyQuil Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",30],["dox",12.5]],6,30,120],["NyQuil Severe Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20],["dox",12.5],["pe",10]],4,30,120],
+  ["DayQuil Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20],["pe",10]],4,30,120],["DayQuil Severe Cold & Flu liquid","Combination products",30,[["apap",650],["dxm",20],["gua",400],["pe",10]],4,30,120],
+  ["Tylenol PM Extra Strength","Combination products",2,[["apap",500],["dph",25]],24,0,2],["Advil PM (38 mg citrate = 25 mg)","Combination products",2,[["ibu",200],["dph",25]],24,0,2],["Excedrin Extra Strength","Combination products",2,[["apap",250],["asa",250],["caf",65]],6,0,8],
+  ["Sudafed 30 mg","Behind the counter",2,[["pse",30]],4,0,8],["Sudafed 12 Hour 120 mg","Behind the counter",1,[["pse",120]],12,0,2],
+  ["Claritin-D 12 Hour","Behind the counter",1,[["lor",5],["pse",120]],12,0,2],["Claritin-D 24 Hour","Behind the counter",1,[["lor",10],["pse",240]],24,0,1],
+  ["Zyrtec-D","Behind the counter",1,[["cet",5],["pse",120]],12,0,2],["Allegra-D 12 Hour","Behind the counter",1,[["fex",60],["pse",120]],12,0,2],["Allegra-D 24 Hour","Behind the counter",1,[["fex",180],["pse",240]],24,0,1],
+  ["Aleve-D","Behind the counter",1,[["nap",220],["pse",120]],12,0,2],["Advil Cold & Sinus","Behind the counter",1,[["ibu",200],["pse",30]],4,0,6],["Mucinex D","Behind the counter",2,[["gua",600],["pse",60]],12,0,4],
+  ["Guaifenesin with codeine liquid","Behind the counter",10,[["gua",100],["cod",10]],4,5,60]
 ];
 const CATS={"Pain & fever":["pain","M10.5 20.5l10-10a4.95 4.95 0 0 0-7-7l-10 10a4.95 4.95 0 0 0 7 7zM8.5 8.5l7 7"],
   "Sleep & allergy":["sleep","M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"],
@@ -446,9 +456,9 @@ function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify({v:2,doses,settings:{ings:S},cabinet}));return true}catch(e){$("sync").textContent="Couldn't save in this browser";return false}}
 function load(st){
   if(!st)return;
-  doses=(st.doses||[]).filter(x=>x&&isFinite(+x.t)).map(x=>x.items?{id:String(x.id||"d"+x.t),t:+x.t,gap:+x.gap||0,unit:x.unit==="mL"?"mL":"",label:String(x.label||"").slice(0,60),n:+x.n||1,items:merge(x.items.map(i=>({ing:String(i.ing),mg:+i.mg})))}
+  doses=(st.doses||[]).filter(x=>x&&isFinite(+x.t)).map(x=>x.items?{id:String(x.id||"d"+x.t),t:+x.t,gap:+x.gap||0,maxU:+x.maxU||0,unit:x.unit==="mL"?"mL":"",label:String(x.label||"").slice(0,60),n:+x.n||1,items:merge(x.items.map(i=>({ing:String(i.ing),mg:+i.mg})))}
     :{id:String(x.id||"d"+x.t),t:+x.t,label:String(x.label||"Acetaminophen").slice(0,60),n:+x.n||1,items:[{ing:"apap",mg:+x.mg}]}).filter(d=>d.items.length);
-  cabinet=(Array.isArray(st.cabinet)?st.cabinet:[]).filter(c=>c&&Array.isArray(c.items)).map(c=>({id:String(c.id||Math.random().toString(36).slice(2)),name:String(c.name||"My product").slice(0,60),n:+c.n||1,gap:+c.gap||0,per:+c.per||0,items:c.items.filter(i=>ING[i.ing]&&+i.mg>0).map(i=>({ing:String(i.ing),mg:+i.mg}))})).filter(c=>c.items.length).slice(0,40);
+  cabinet=(Array.isArray(st.cabinet)?st.cabinet:[]).filter(c=>c&&Array.isArray(c.items)).map(c=>({id:String(c.id||Math.random().toString(36).slice(2)),name:String(c.name||"My product").slice(0,60),n:+c.n||1,gap:+c.gap||0,per:+c.per||0,maxU:+c.maxU||0,items:c.items.filter(i=>ING[i.ing]&&+i.mg>0).map(i=>({ing:String(i.ing),mg:+i.mg}))})).filter(c=>c.items.length).slice(0,40);
   S=defaults();const s=st.settings||{};
   if(s.ings){for(const k in S)if(s.ings[k])S[k]=clampS(k,{limit:+s.ings[k].limit||S[k].limit,gap:+s.ings[k].gap||S[k].gap,single:+s.ings[k].single||S[k].single})}
   else if(s.limit)S.apap=clampS("apap",{limit:+s.limit,gap:+s.gap||6,single:+s.single||1000});
@@ -491,13 +501,13 @@ function renderStrength(){
 function renderSummary(){
   const el=$("summary");
   if(!sel){el.innerHTML='<div class="empty">Tap a product above to check or log it.</div>';return}
-  el.innerHTML='<div class="pname">'+esc(sel.name)+'</div><div class="pdet">'+esc(perLabel(sel))+(sel.gap?' · one every '+sel.gap+' hours':'')+'</div>';
+  el.innerHTML='<div class="pname">'+esc(sel.name)+'</div><div class="pdet">'+esc(perLabel(sel))+(sel.gap?' · one dose every '+sel.gap+' hours':'')+(sel.maxU?' · label max '+sel.maxU+(sel.per?' mL':sel.maxU===1?' pill':' pills')+' in 24 hours':'')+'</div>';
 }
 function readForm(){
   const n=+$("qty").value||0,t=new Date($("when").value).getTime();
   const e=effective();
   const items=e&&!e.missing?merge(e.items.map(i=>({ing:i.ing,mg:e.per?i.mg*n/e.per:i.mg*n}))):[];
-  return {n,t,items,gap:sel?sel.gap:0,unit:e&&e.per?"mL":"",missing:!!(e&&e.missing),label:sel?sel.name+(e&&e.custom?(e.per?" (liquid)":" (pills)"):""):""};
+  return {n,t,items,gap:sel?sel.gap:0,maxU:e&&!e.custom&&sel.maxU?sel.maxU:0,unit:e&&e.per?"mL":"",missing:!!(e&&e.missing),label:sel?sel.name+(e&&e.custom?(e.per?" (liquid)":" (pills)"):""):""};
 }
 function problems(d,ignoreId){
   const others=doses.filter(x=>x.id!==ignoreId),all=others.concat(d),out=[];let over=false;
@@ -509,6 +519,10 @@ function problems(d,ignoreId){
     const near=pts(k,others).filter(x=>Math.abs(x.t-d.t)<need(x)*H).sort((a,b)=>Math.abs(a.t-d.t)-Math.abs(b.t-d.t))[0];
     if(near)out.push(nm(k)+": only "+dur(Math.abs(near.t-d.t))+" from another dose ("+fmtTime(near.t)+"); minimum gap is "+need(near)+" hours.");
   }
+  if(d.maxU&&d.label){const same=others.filter(x=>x.label===d.label).concat(d).map(x=>({t:x.t,n:+x.n||0}));
+    const tot=T=>same.filter(x=>x.t>T-DAY&&x.t<=T).reduce((a,x)=>a+x.n,0);
+    const worst=Math.max(...same.filter(x=>x.t>=d.t&&x.t<d.t+DAY).map(x=>tot(x.t)));
+    if(worst>d.maxU){over=true;const u=d.unit==="mL"?" mL":" pills or doses";out.unshift(d.label+": the label allows no more than "+d.maxU+u+" in 24 hours. This would make "+worst+u+".")}}
   const flagged=new Set();
   for(const it of d.items){const g=ING[it.ing][2];if(!GROUPS[g]||flagged.has(g))continue;
     const clash=Object.keys(ING).filter(k=>k!==it.ing&&ING[k][2]===g&&(d.items.some(i=>i.ing===k)||pts(k,others).some(x=>Math.abs(x.t-d.t)<Math.max(S[k].gap,S[it.ing].gap)*H)));
@@ -528,20 +542,20 @@ function check(){updCabBtn();
     if(e===null)return '<li><span class="no">'+esc(nm(it.ing))+' '+fmtMg(it.mg)+':</span> over your daily limit.</li>';
     if(e<=now+500)return '<li><span class="ok">'+esc(nm(it.ing))+' '+fmtMg(it.mg)+':</span> OK now.</li>';
     return '<li><span class="hold">'+esc(nm(it.ing))+' '+fmtMg(it.mg)+':</span> wait until '+esc(fmtTime(e))+' ('+dur(e-now)+').</li>'}).join("");
-  const pr=problems({t:isFinite(f.t)?f.t:now,items:f.items,gap:f.gap},null);
-  const dupLines=pr.out.filter(x=>x.startsWith("Overlap")).map(x=>'<li><span class="hold">'+esc(x)+'</span></li>').join("");
+  const pr=problems({t:isFinite(f.t)?f.t:now,items:f.items,gap:f.gap,maxU:f.maxU,label:f.label,n:f.n,unit:f.unit},null);
+  const dupLines=pr.out.filter(x=>x.startsWith("Overlap")||x.includes("the label allows")).map(x=>'<li><span class="hold">'+esc(x)+'</span></li>').join("");
   if(isNow)c.innerHTML='<b>If you take this now</b><ul>'+lines+dupLines+'</ul>';
   else c.innerHTML='<b>At '+esc(fmtTime(f.t))+'</b><ul>'+(pr.out.length?pr.out.map(x=>'<li><span class="hold">'+esc(x)+'</span></li>').join(""):'<li><span class="ok">No problems found with your limits.</span></li>')+'</ul>';
 }
 function selectProduct(prod,btn){
-  sel={name:prod.name,n:prod.n,gap:+prod.gap||0,per:+prod.per||0,items:prod.items.map(i=>({ing:i.ing,mg:+i.mg})),fromCab:!!prod.fromCab};
+  sel={name:prod.name,n:prod.n,gap:+prod.gap||0,per:+prod.per||0,maxU:+prod.maxU||0,items:prod.items.map(i=>({ing:i.ing,mg:+i.mg})),fromCab:!!prod.fromCab};
   strOver={};$(sel.per?"fLiq":"fPill").checked=true;
   $("qty").value=prod.n;renderSummary();renderStrength();
   document.querySelectorAll("#presets [data-p],#cabinet [data-c]").forEach(x=>x.classList.toggle("on",x===btn));
   $("logMsg").textContent="";check();
 }
 $("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];
-  selectProduct({name:p[0],n:p[2],gap:p[4]||0,per:p[5]||0,items:p[3].map(([ing,mg])=>({ing,mg}))},b);bar.classList.add("show")});
+  selectProduct({name:p[0],n:p[2],gap:p[4]||0,per:p[5]||0,maxU:p[6]||0,items:p[3].map(([ing,mg])=>({ing,mg}))},b);bar.classList.add("show")});
 function renderCab(){
   $("cabinet").innerHTML='<section class="cat"><div class="cathead"><span class="caticon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.6 1.6-7L2 9.2l7.1-.6L12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7z"/></svg></span><h3>My cabinet</h3><span class="catsub">Your saved products</span><button type="button" id="cabAdd" class="cabadd" disabled>Add to cabinet</button><button type="button" id="cabNew" class="cabnew">Create custom</button><span id="cabTopMsg" class="catsub" role="status"></span></div>'
    +(cabinet.length?'<div class="presets">'+cabinet.map(c=>'<span class="chip"><button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+'</button><button type="button" class="ce" data-ce="'+esc(c.id)+'" aria-label="Edit '+esc(c.name)+'">Edit</button><button type="button" class="cx" data-cx="'+esc(c.id)+'" aria-label="Remove '+esc(c.name)+' from my cabinet">×</button></span>').join("")+'</div>'
@@ -576,7 +590,7 @@ function inCabinet(){
 }
 function addSelToCabinet(){
   if(!sel)return;const e=effective();if(e.missing){const m=$("cabTopMsg");if(m)m.textContent="Enter the strength first.";return}
-  editId=null;const name=readForm().label;const r=putCabinet({name,n:+$("qty").value||sel.n,gap:sel.gap,per:e.per,items:e.items});
+  editId=null;const name=readForm().label;const r=putCabinet({name,n:+$("qty").value||sel.n,gap:sel.gap,per:e.per,maxU:e.custom?0:sel.maxU,items:e.items});
   renderCab();const m=$("cabTopMsg");if(m)m.textContent=r.ok?(r.updated?"Updated "+name+".":"Added "+name+"."):"Couldn't save.";
 }
 function updCabBtn(){
@@ -623,7 +637,7 @@ $("logBtn").addEventListener("click",()=>{
   if(!f.n){$("logMsg").textContent="Enter how much you took.";return}
   if(f.missing){$("logMsg").textContent="Enter the strength from the label first.";return}
   if(!isFinite(f.t)){$("logMsg").textContent="Enter the time you took it.";return}
-  const d={id:"d"+f.t+"-"+Math.random().toString(36).slice(2,7),t:f.t,label:f.label,n:f.n,unit:f.unit,gap:f.gap,items:f.items};
+  const d={id:"d"+f.t+"-"+Math.random().toString(36).slice(2,7),t:f.t,label:f.label,n:f.n,unit:f.unit,gap:f.gap,maxU:f.maxU,items:f.items};
   const res=problems(d);if(res.out.length)ask(d,res);else commit(d);
 });
 function commit(d){saveDose(d);$("when").value=toLocalInput(Date.now());$("logMsg").textContent="Logged "+(d.label||"dose")+" at "+fmtTime(d.t)+".";check()}
