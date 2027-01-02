@@ -95,10 +95,14 @@ header h1{font-size:clamp(24px,4vw,34px)}
 .caticon svg{width:18px;height:18px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cat .presets{margin:0}
 .cat .presets button{background:var(--card)}
+.cat .presets button.on,#cabinet .presets button.on{background:var(--c);color:var(--bg);border-color:var(--c)}
 .catsub{font-size:13px;color:var(--mute)}
 #cabinet .cat{border:1px solid var(--teal);background:var(--mint)}
 #cabinet .caticon{background:var(--teal)}#cabinet .caticon svg{stroke:var(--bg)}
 #cabinet .cat h3{color:var(--ink)}
+.cabadd{margin-inline-start:auto;background:var(--teal);color:#fff;border-color:var(--teal);font-weight:600;font-size:14px;min-height:40px;padding:6px 14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cabadd:disabled{background:transparent;color:var(--mute);border-color:var(--line);cursor:default;font-weight:500}
+@media(max-width:600px){.cabadd{margin-inline-start:0;width:100%}}
 #cabinet .presets button,#cabinet .chip .cx{background:var(--bg)}
 .cat-pain{--c:light-dark(#c62828,#ff7b7b);--t:light-dark(#fdecec,#3a1a1f);--b:light-dark(#f3c4c4,#5c2a31)}
 .cat-sleep{--c:light-dark(#6d3fc0,#c4a1ff);--t:light-dark(#f1eafd,#2a2140);--b:light-dark(#d9c8f6,#463a68)}
@@ -229,6 +233,15 @@ td small{display:block;color:var(--mute);font-size:12px}
 #modal h3{font-size:24px;color:var(--bad);margin-bottom:8px}
 #modal ul{padding-left:20px}
 </style>
+<style>
+#selbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px;box-shadow:0 8px 30px rgba(0,0,0,.35);width:min(620px,calc(100vw - 24px))}
+#selbar.show{display:flex}
+#selbar b{flex:1 1 160px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#selbar button{min-height:40px;font-size:14px;padding:6px 12px;border-color:transparent}
+#barAdd{background:var(--teal);color:#fff;font-weight:600}#barAdd:disabled{background:transparent;color:var(--bg);opacity:.75;font-weight:500}
+#barCheck{background:var(--bg);color:var(--ink)}#barX{background:transparent;color:var(--bg);min-width:40px}
+</style>
+<div id="selbar" role="region" aria-label="Selected product"><b id="barName"></b><button type="button" id="barAdd">Add to cabinet</button><button type="button" id="barCheck">Check this dose</button><button type="button" id="barX" aria-label="Close">×</button></div>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="box">
   <h3 id="mTitle">Check before you log this</h3>
   <ul id="mList"></ul>
@@ -403,7 +416,7 @@ function problems(d,ignoreId){
     if(clash.length){flagged.add(g);out.push("Overlap with "+clash.map(nm).join(", ")+": "+GROUPS[g])}}
   return {out,over};
 }
-function check(){
+function check(){updCabBtn();
   const f=readForm(),c=$("check");
   if(!f.items.length||!f.n){c.innerHTML='<span class="note" style="font-size:15px">Fill in an ingredient and amount to see whether this dose is OK.</span>';return}
   const now=Date.now(),isNow=Math.abs(f.t-now)<5*6e4||!isFinite(f.t);
@@ -421,9 +434,9 @@ function check(){
 }
 $("presets").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=PRESETS[+b.dataset.p];
   $("name").value=p[0];$("qty").value=p[2];$("every").value=String(p[4]||0);$("items").innerHTML="";p[3].forEach(([k,mg])=>addRow(k,mg));
-  document.querySelectorAll("#presets button,#cabinet button").forEach(x=>x.classList.toggle("on",x===b));check()});
+  document.querySelectorAll("#presets button,#cabinet button").forEach(x=>x.classList.toggle("on",x===b));check();bar.classList.add("show")});
 function renderCab(){
-  $("cabinet").innerHTML='<section class="cat"><div class="cathead"><span class="caticon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.6 1.6-7L2 9.2l7.1-.6L12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7z"/></svg></span><h3>My cabinet</h3><span class="catsub">Your saved products</span></div>'+(cabinet.length?'<div class="presets">'+cabinet.map(c=>'<span class="chip"><button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+'</button><button type="button" class="cx" data-cx="'+esc(c.id)+'" aria-label="Remove '+esc(c.name)+' from my cabinet">×</button></span>').join("")+'</div>':'<p class="note" style="margin:0 0 6px">Fill in a product you keep at home and tap <b>Save to my cabinet</b> to add a one-tap button here.</p>')+'</section>';
+  $("cabinet").innerHTML='<section class="cat"><div class="cathead"><span class="caticon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 17.3l-6.2 3.6 1.6-7L2 9.2l7.1-.6L12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7z"/></svg></span><h3>My cabinet</h3><span class="catsub">Your saved products</span><button type="button" id="cabAdd" class="cabadd" disabled>Add to cabinet</button><span id="cabTopMsg" class="catsub" role="status"></span></div>'+(cabinet.length?'<div class="presets">'+cabinet.map(c=>'<span class="chip"><button type="button" data-c="'+esc(c.id)+'">'+esc(c.name)+'</button><button type="button" class="cx" data-cx="'+esc(c.id)+'" aria-label="Remove '+esc(c.name)+' from my cabinet">×</button></span>').join("")+'</div>':'<p class="note" style="margin:0 0 6px">Tap any product below, then tap <b>Add</b> up here to save it. You can also fill in your own product in the form and save it.</p>')+'</section>';updCabBtn();
 }
 function fillForm(name,n,gap,items,btn){
   $("name").value=name;$("qty").value=n;$("every").value=String(gap||0);$("items").innerHTML="";items.forEach(i=>addRow(i.ing,i.mg));
@@ -434,15 +447,35 @@ $("cabinet").addEventListener("click",e=>{
   if(x){if(x.dataset.sure){cabinet=cabinet.filter(c=>c.id!==x.dataset.cx);lsSave();renderCab();$("cabMsg").textContent="Removed."}else{x.dataset.sure="1";x.textContent="Remove?";x.style.color="var(--bad)"}return}
   const b=e.target.closest("[data-c]");if(!b)return;const c=cabinet.find(c=>c.id===b.dataset.c);if(c)fillForm(c.name,c.n,c.gap,c.items,b);
 });
-$("saveCab").addEventListener("click",()=>{
+function formProduct(){
   const name=$("name").value.trim().slice(0,60),n=+$("qty").value||1;
   const items=merge([...document.querySelectorAll("#items .item")].map(r=>({ing:r.querySelector(".ri").value,mg:+r.querySelector(".rm").value||0})));
-  if(!name){$("cabMsg").textContent="Give it a product name first.";$("name").focus();return}
-  if(!items.length){$("cabMsg").textContent="Add at least one ingredient with its mg.";return}
-  const ex=cabinet.find(c=>c.name.toLowerCase()===name.toLowerCase()),entry={id:ex?ex.id:"c"+Date.now().toString(36),name,n,gap:+$("every").value||0,items};
+  return {name,n,gap:+$("every").value||0,items};
+}
+function saveToCabinet(msg){
+  const f=formProduct();
+  if(!f.name){msg("Give it a product name first.");$("name").focus();return}
+  if(!f.items.length){msg("Add at least one ingredient with its mg.");return}
+  const ex=cabinet.find(c=>c.name.toLowerCase()===f.name.toLowerCase()),entry={id:ex?ex.id:"c"+Date.now().toString(36),...f};
   cabinet=ex?cabinet.map(c=>c.id===ex.id?entry:c):cabinet.concat(entry);
-  $("cabMsg").textContent=lsSave()?(ex?"Updated "+name+" in your cabinet.":"Saved "+name+" to your cabinet."):"Couldn't save.";renderCab();
-});
+  const ok=lsSave();renderCab();msg(ok?(ex?"Updated "+f.name+".":"Added "+f.name+"."):"Couldn't save.");
+}
+function updCabBtn(){
+  const b=$("cabAdd");if(!b)return;const f=formProduct();
+  const ex=f.name&&cabinet.find(c=>c.name.toLowerCase()===f.name.toLowerCase());
+  const same=ex&&ex.n===f.n&&ex.gap===f.gap&&JSON.stringify(ex.items)===JSON.stringify(f.items);
+  if(!f.name||!f.items.length){b.disabled=true;b.textContent="Add to cabinet";b.title="Tap a product below first"}
+  else if(same){b.disabled=true;b.textContent="✓ "+f.name+" is in your cabinet";b.title=""}
+  else{b.disabled=false;b.textContent=(ex?"Update ":"Add ")+f.name;b.title=""}
+  const ba=$("barAdd");if(ba){$("barName").textContent=f.name;ba.disabled=!!same||!f.name||!f.items.length;ba.textContent=same?"✓ In your cabinet":ex?"Update in cabinet":"Add to cabinet"}
+}
+const bar=$("selbar"),hideBar=()=>bar.classList.remove("show");
+$("barAdd").addEventListener("click",()=>saveToCabinet(t=>{const m=$("cabTopMsg");if(m)m.textContent=t}));
+$("barCheck").addEventListener("click",()=>{hideBar();$("check").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"})});
+$("barX").addEventListener("click",hideBar);
+$("logBtn").addEventListener("click",hideBar);
+$("saveCab").addEventListener("click",()=>saveToCabinet(t=>$("cabMsg").textContent=t));
+$("cabinet").addEventListener("click",e=>{if(e.target.closest("#cabAdd"))saveToCabinet(t=>{const m=$("cabTopMsg");if(m)m.textContent=t})});
 renderCab();
 $("items").addEventListener("click",e=>{const b=e.target.closest(".rx");if(b){b.closest(".item").remove();check()}});
 $("items").addEventListener("input",check);$("items").addEventListener("change",check);
